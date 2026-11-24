@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="burgundyGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B1E2B"/>
+      <stop offset="100%" stop-color="#4A0D14"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="25" y1="20" x2="95" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6DF8B"/>
+      <stop offset="50%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#A67C1E"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Shield / Crest -->
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#burgundyGrad)" stroke="url(#goldGrad)" stroke-width="4"/>
+  <!-- Heritage Archway -->
+  <path d="M30 92V56C30 38 43 26 60 26C77 26 90 38 90 56V92" stroke="url(#goldGrad)" stroke-width="3.5" stroke-linecap="round" fill="#3B0910" fill-opacity="0.45"/>
+  <!-- Concierge Bell Top Knob -->
+  <circle cx="60" cy="44" r="4.5" fill="url(#goldGrad)"/>
+  <rect x="57.5" y="48" width="5" height="5" fill="url(#goldGrad)"/>
+  <!-- Service Bell Dome -->
+  <path d="M39 74C39 61 48.5 52 60 52C71.5 52 81 61 81 74H39Z" fill="url(#goldGrad)"/>
+  <!-- Bell Highlight -->
+  <path d="M46 69C47.5 62 52 57.5 58 56.5" stroke="#FFF8E7" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+  <!-- Bell Base -->
+  <rect x="34" y="75.5" width="52" height="6" rx="3" fill="#FAF6F0"/>
+  <rect x="38" y="83" width="44" height="3.5" rx="1.75" fill="url(#goldGrad)"/>
+  <!-- Decorative Star -->
+  <circle cx="60" cy="20" r="2.2" fill="#F6DF8B"/>
+</svg>
