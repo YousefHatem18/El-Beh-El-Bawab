@@ -3,43 +3,43 @@ import { esc, showToast } from "../ui.js";
 
 const DEMO_ACCOUNTS = [
   {
-    label: "🏠 ساكن (عمارة النيل)",
+    label: "ساكن (عمارة النيل)",
     sub: "أستاذ أحمد زكي — شقة 12 • NILE-15",
     identifier: "01000000002",
     badge: "resident",
   },
   {
-    label: "🏠 ساكنة أخرى (عمارة النيل)",
+    label: "ساكنة أخرى (عمارة النيل)",
     sub: "مدام سعاد — شقة 20 • NILE-15",
     identifier: "01000000003",
     badge: "resident",
   },
   {
-    label: "🛎️ البواب (عمارة النيل)",
+    label: "البواب (عمارة النيل)",
     sub: "عم عبد السميع • NILE-15",
     identifier: "01000000001",
     badge: "provider",
   },
   {
-    label: "🔧 فني متعدد العمارات",
+    label: "فني متعدد العمارات",
     sub: "الأسطى حسن • NILE-15 & MAADI-20",
     identifier: "01000000011",
     badge: "provider",
   },
   {
-    label: "🏢 مدير عمارة النيل",
+    label: "مدير عمارة النيل",
     sub: "الحاج مصطفى • NILE-15",
     identifier: "01000000099",
     badge: "building_admin",
   },
   {
-    label: "👑 مدير المنصة (Super Admin)",
+    label: "مدير المنصة (Super Admin)",
     sub: "أحمد سامي • كل العمارات",
     identifier: "01000000000",
     badge: "super_admin",
   },
   {
-    label: "🔒 ساكن عمارة معزولة (المعادي)",
+    label: "ساكن عمارة معزولة (المعادي)",
     sub: "أستاذ كريم فؤاد • MAADI-20",
     identifier: "01000000022",
     badge: "resident",
@@ -75,7 +75,7 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
             <!-- Demo Quick Login Panel -->
             <div class="lg:col-span-5 burgundy-grad text-white rounded-3xl p-6 shadow-xl space-y-4">
               <div>
-                <h3 class="text-base font-black text-gold-300">⚡ دخول سريع لحسابات التجربة</h3>
+                <h3 class="text-base font-black text-gold-300">دخول سريع لحسابات التجربة</h3>
                 <p class="text-xs text-cream-200 mt-1">اختر أي حساب لاختبار تجربة الساكن، البواب، مدير العمارة، مدير المنصة، أو عزل البيانات بين عمارتين (كلمة المرور الافتراضية: <code class="bg-black/30 px-1.5 py-0.5 rounded">Pass@123</code>)</p>
               </div>
               <div class="space-y-2 max-h-[420px] overflow-y-auto pl-1">
@@ -139,9 +139,9 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">نوع الحساب</label>
           <select id="reg-role" class="w-full rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm font-bold text-burgundy-900">
-            <option value="resident">🏠 ساكن (Resident)</option>
-            <option value="provider">🛎️ بواب / مقدم خدمة (Bawab / Provider)</option>
-            <option value="building_admin">🏢 مدير عمارة / إنشاء عمارة جديدة</option>
+            <option value="resident">ساكن (Resident)</option>
+            <option value="provider">بواب / مقدم خدمة (Bawab / Provider)</option>
+            <option value="building_admin">مدير عمارة / إنشاء عمارة جديدة</option>
           </select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -293,7 +293,7 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
             body: JSON.stringify(payload),
           });
           setToken(res.access_token);
-          showToast("تم إنشاء الحساب بنجاح 🎉", `انضممت إلى ${res.building?.name || "المنصة"}`, "success");
+          showToast("تم إنشاء الحساب بنجاح", `انضممت إلى ${res.building?.name || "المنصة"}`, "success");
           onAuthenticated(res.user);
         } catch (err) {
           showToast("تعذر إنشاء الحساب", err.message, "error");
@@ -331,7 +331,7 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
               new_password: container.querySelector("#reset-newpass").value,
             }),
           });
-          showToast("تم التحديث ✅", res.message, "success");
+          showToast("تم التحديث", res.message, "success");
           mode = "login";
           draw();
         } catch (err) {

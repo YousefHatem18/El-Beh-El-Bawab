@@ -10,7 +10,7 @@ export async function renderChat(container, state) {
   container.innerHTML = `
     <div class="space-y-4">
       <div>
-        <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">💬 المحادثات والتفاوض المباشر</h1>
+        <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">المحادثات والتفاوض المباشر</h1>
         <p class="text-xs text-stone-500">تواصل مع الساكن أو مقدم الخدمة بخصوص الطلبات والعروض دون كشف رقم الهاتف</p>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[540px]">
@@ -18,7 +18,7 @@ export async function renderChat(container, state) {
           ${skeletonCards(3)}
         </div>
         <div id="conv-thread" class="lg:col-span-8 glass-card rounded-3xl overflow-hidden flex flex-col min-h-[540px]">
-          ${emptyState("💬", "اختر محادثة لعرض الرسائل", "تُفتح المحادثات تلقائياً عند تقديم عرض سعر على أحد الطلبات.")}
+          ${emptyState("", "اختر محادثة لعرض الرسائل", "تُفتح المحادثات تلقائياً عند تقديم عرض سعر على أحد الطلبات.")}
         </div>
       </div>
     </div>
@@ -29,7 +29,7 @@ export async function renderChat(container, state) {
       conversations = await apiFetch("/chat/conversations");
       const listEl = container.querySelector("#conv-list");
       if (!conversations.length) {
-        listEl.innerHTML = emptyState("📭", "لا توجد محادثات بعد", "تظهر المحادثات عند تقديم عروض الأسعار.");
+        listEl.innerHTML = emptyState("", "لا توجد محادثات بعد", "تظهر المحادثات عند تقديم عروض الأسعار.");
         return;
       }
       if (!activeConvId) activeConvId = conversations[0].id;
@@ -58,7 +58,7 @@ export async function renderChat(container, state) {
       });
       await loadMessages();
     } catch (err) {
-      container.querySelector("#conv-list").innerHTML = emptyState("⚠️", "تعذر تحميل المحادثات", err.message);
+      container.querySelector("#conv-list").innerHTML = emptyState("", "تعذر تحميل المحادثات", err.message);
     }
   }
 
@@ -93,7 +93,7 @@ export async function renderChat(container, state) {
                     ? "bg-burgundy-700 text-white rounded-tr-xs"
                     : "bg-white border border-cream-300 text-stone-800 rounded-tl-xs"
                 }">
-                  ${m.attachment_url ? `<a href="${esc(m.attachment_url)}" target="_blank" class="block underline font-bold mb-1">🖼️ عرض المرفق</a>` : ""}
+                  ${m.attachment_url ? `<a href="${esc(m.attachment_url)}" target="_blank" class="block underline font-bold mb-1">عرض المرفق</a>` : ""}
                   <div>${esc(m.content)}</div>
                   <div class="text-[10px] mt-1 opacity-75 flex items-center justify-between gap-3">
                     <span>${formatDateTime(m.created_at)}</span>
@@ -108,7 +108,7 @@ export async function renderChat(container, state) {
 
       <form id="chat-send-form" class="p-3 bg-white border-t border-cream-200 flex items-center gap-2">
         <label class="cursor-pointer p-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-sm" title="إرفاق صورة">
-          📎
+          <span class="text-xs font-bold">إرفاق</span>
           <input id="chat-file-inp" type="file" accept="image/*" class="hidden" />
         </label>
         <input id="chat-msg-inp" type="text" required placeholder="اكتب رسالتك أو عرض التفاوض هنا..." class="flex-1 rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />

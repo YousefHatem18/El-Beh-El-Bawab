@@ -1,10 +1,13 @@
 import { apiFetch, uploadFile } from "../api.js";
 import {
   PAYMENT_LABELS,
+  dynamicFieldLabel,
   emptyState,
   esc,
+  formatDynamicFieldValue,
   formatCurrency,
   formatDateTime,
+  iconSvg,
   showConfirmDialog,
   showToast,
   skeletonCards,
@@ -13,7 +16,7 @@ import {
 } from "../ui.js";
 
 export async function renderRequestDetail(container, state, requestId, navigate) {
-  const { user } = state;
+  const { user, categories = [] } = state;
   container.innerHTML = `<div class="space-y-4">${skeletonCards(3)}</div>`;
 
   async function load() {
@@ -22,6 +25,9 @@ export async function renderRequestDetail(container, state, requestId, navigate)
       const isResident = req.resident_id === user.id;
       const isAssignedProvider = req.assigned_provider_id === user.id;
       const isAdmin = ["building_admin", "super_admin"].includes(user.role);
+      const visibleDynamicFields = Object.entries(req.dynamic_fields || {}).filter(
+        ([key, value]) => dynamicFieldLabel(categories, req.category_slug, key) && formatDynamicFieldValue(value)
+      );
 
       container.innerHTML = `
         <div class="space-y-6">
@@ -37,23 +43,23 @@ export async function renderRequestDetail(container, state, requestId, navigate)
           <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div class="flex items-start gap-3">
-                <span class="text-3xl">${esc(req.category_icon || "📦")}</span>
+                <span class="w-10 h-10 rounded-xl bg-burgundy-50 text-burgundy-700 flex items-center justify-center">${iconSvg("service", "w-5 h-5")}</span>
                 <div>
                   <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">${esc(req.title)}</h1>
                   <div class="text-xs text-stone-500 mt-1">
-                    🏢 ${esc(req.building_name)} • ${esc(req.apartment_number)} • الساكن: <strong>${esc(req.resident_name)}</strong> • ${formatDateTime(req.created_at)}
+                    ${esc(req.building_name)} • ${esc(req.apartment_number)} • الساكن: <strong>${esc(req.resident_name)}</strong> • ${formatDateTime(req.created_at)}
                   </div>
                 </div>
               </div>
               <div class="flex flex-wrap gap-2">
                 ${
                   (isResident || isAdmin) && ["draft", "published", "offers_received", "offer_accepted", "provider_assigned"].includes(req.status)
-                    ? `<button id="cancel-req-btn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">❌ إلغاء الطلب</button>`
+                    ? `<button id="cancel-req-btn" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">إلغاء الطلب</button>`
                     : ""
                 }
                 ${
                   (isResident || isAssignedProvider) && !["draft", "cancelled", "disputed"].includes(req.status)
-                    ? `<button id="dispute-req-btn" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold">⚠️ الإبلاغ عن مشكلة / نزاع</button>`
+                    ? `<button id="dispute-req-btn" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold">الإبلاغ عن مشكلة / نزاع</button>`
                     : ""
                 }
               </div>
@@ -62,14 +68,14 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             <p class="text-sm text-stone-800 bg-cream-50 p-4 rounded-2xl border border-cream-200 leading-relaxed">${esc(req.description)}</p>
 
             ${
-              Object.keys(req.dynamic_fields || {}).length
+              visibleDynamicFields.length
                 ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    ${Object.entries(req.dynamic_fields)
+                    ${visibleDynamicFields
                       .map(
                         ([k, v]) => `
                       <div class="bg-white border border-cream-300 rounded-xl p-2.5 text-xs">
-                        <div class="text-stone-400 font-bold">${esc(k)}</div>
-                        <div class="font-extrabold text-stone-800 mt-0.5">${esc(v)}</div>
+                        <div class="text-stone-400 font-bold">${esc(dynamicFieldLabel(categories, req.category_slug, k))}</div>
+                        <div class="font-extrabold text-stone-800 mt-0.5">${esc(formatDynamicFieldValue(v))}</div>
                       </div>`
                       )
                       .join("")}
@@ -86,7 +92,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
 
             ${
               req.instructions
-                ? `<div class="text-xs bg-gold-100/50 border border-gold-300 rounded-xl p-3">💡 <strong>تعليمات:</strong> ${esc(req.instructions)}</div>`
+                ? `<div class="text-xs bg-gold-100/50 border border-gold-300 rounded-xl p-3"><strong>تعليمات:</strong> ${esc(req.instructions)}</div>`
                 : ""
             }
 
@@ -95,7 +101,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
                 ? `<div class="flex flex-wrap gap-2 pt-2">
                     ${req.attachments
                       .map(
-                        (a) => `<a href="${esc(a.file_url)}" target="_blank" class="px-3 py-1.5 rounded-xl bg-cream-100 border border-cream-300 text-xs font-bold text-burgundy-800 hover:underline">📎 ${esc(a.file_name)}</a>`
+                        (a) => `<a href="${esc(a.file_url)}" target="_blank" class="px-3 py-1.5 rounded-xl bg-cream-100 border border-cream-300 text-xs font-bold text-burgundy-800 hover:underline">${esc(a.file_name)}</a>`
                       )
                       .join("")}
                   </div>`
@@ -110,11 +116,11 @@ export async function renderRequestDetail(container, state, requestId, navigate)
               ${
                 isAssignedProvider && ["provider_assigned", "provider_on_the_way", "in_progress"].includes(req.status)
                   ? `<div class="glass-card rounded-3xl p-5 border-burgundy-300 space-y-3">
-                      <h3 class="font-black text-base text-burgundy-900">🛠️ تحديث مرحلة التنفيذ</h3>
+                      <h3 class="font-black text-base text-burgundy-900">تحديث مرحلة التنفيذ</h3>
                       <div class="flex flex-wrap gap-2">
-                        ${req.status === "provider_assigned" ? `<button data-next="provider_on_the_way" class="life-btn px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">🚶 أنا في الطريق للساكن</button>` : ""}
-                        ${["provider_assigned", "provider_on_the_way"].includes(req.status) ? `<button data-next="in_progress" class="life-btn px-4 py-2.5 rounded-xl bg-purple-700 text-white text-xs font-extrabold">⚙️ بدأت التنفيذ الآن</button>` : ""}
-                        <button data-next="completed_by_provider" class="life-btn px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">✅ أنهيت الخدمة (بانتظار تأكيد الساكن)</button>
+                        ${req.status === "provider_assigned" ? `<button data-next="provider_on_the_way" class="life-btn px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">أنا في الطريق للساكن</button>` : ""}
+                        ${["provider_assigned", "provider_on_the_way"].includes(req.status) ? `<button data-next="in_progress" class="life-btn px-4 py-2.5 rounded-xl bg-purple-700 text-white text-xs font-extrabold">بدأت التنفيذ الآن</button>` : ""}
+                        <button data-next="completed_by_provider" class="life-btn px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">أنهيت الخدمة (بانتظار تأكيد الساكن)</button>
                       </div>
                     </div>`
                   : ""
@@ -125,10 +131,10 @@ export async function renderRequestDetail(container, state, requestId, navigate)
                 isResident && req.status === "completed_by_provider"
                   ? `<div class="bg-emerald-50 border-2 border-emerald-400 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
-                        <div class="font-black text-emerald-900">أفاد مقدم الخدمة بإتمام العمل ✅</div>
+                        <div class="font-black text-emerald-900">أفاد مقدم الخدمة بإتمام العمل</div>
                         <p class="text-xs text-emerald-800 mt-0.5">بعد مراجعة الخدمة والفاتورة، اضغط تأكيد إتمام الخدمة لإغلاق الطلب وتقييم مقدم الخدمة.</p>
                       </div>
-                      <button id="confirm-complete-btn" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shrink-0">تأكيد إتمام الخدمة 🎉</button>
+                      <button id="confirm-complete-btn" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shrink-0">تأكيد إتمام الخدمة</button>
                     </div>`
                   : ""
               }
@@ -142,7 +148,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
               <!-- Offers Section -->
               <div class="glass-card rounded-3xl p-5 space-y-4">
                 <div class="flex items-center justify-between">
-                  <h3 class="font-black text-base text-burgundy-900">💼 عروض مقدمي الخدمة (${req.offers?.length || 0})</h3>
+                  <h3 class="font-black text-base text-burgundy-900">عروض مقدمي الخدمة (${req.offers?.length || 0})</h3>
                   ${
                     user.role === "provider" && ["published", "offers_received"].includes(req.status) && !req.offers?.some((o) => o.status === "pending")
                       ? `<button id="detail-add-offer-btn" class="px-4 py-2 rounded-xl burgundy-grad text-white text-xs font-extrabold">+ تقديم عرض سعر</button>`
@@ -153,7 +159,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
                   ${
                     req.offers?.length
                       ? req.offers.map((o) => renderOfferCard(o, req, isResident)).join("")
-                      : emptyState("💬", "لا توجد عروض أسعار بعد", "سيتم إخطارك فور قيام البواب أو مقدمي الخدمة بتقديم عروضهم.")
+                      : emptyState("", "لا توجد عروض أسعار بعد", "سيتم إخطارك فور قيام البواب أو مقدمي الخدمة بتقديم عروضهم.")
                   }
                 </div>
               </div>
@@ -164,7 +170,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
               ${
                 req.assigned_provider_id && (isResident || isAssignedProvider)
                   ? `<div class="burgundy-grad text-white rounded-3xl p-5 space-y-3">
-                      <div class="font-black text-sm text-gold-300">💬 المحادثة والتفاوض المباشر</div>
+                      <div class="font-black text-sm text-gold-300">المحادثة والتفاوض المباشر</div>
                       <p class="text-xs text-cream-200">تواصل بأمان داخل التطبيق دون كشف رقم الهاتف الشخصي.</p>
                       <button id="open-req-chat-btn" class="w-full py-2.5 rounded-xl gold-shimmer text-burgundy-900 font-black text-xs">فتح المحادثة الآن</button>
                     </div>`
@@ -172,7 +178,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
               }
 
               <div class="glass-card rounded-3xl p-5 space-y-3">
-                <h3 class="font-black text-sm text-burgundy-900">🕒 سجل مراحل الطلب</h3>
+                <h3 class="font-black text-sm text-burgundy-900">سجل مراحل الطلب</h3>
                 <div class="space-y-3 border-r-2 border-gold-400 pr-3">
                   ${(req.status_history || [])
                     .map(
@@ -193,14 +199,14 @@ export async function renderRequestDetail(container, state, requestId, navigate)
 
       bindHandlers(req, isResident, isAssignedProvider, isAdmin);
     } catch (err) {
-      container.innerHTML = emptyState("⚠️", "تعذر تحميل تفاصيل الطلب", err.message);
+      container.innerHTML = emptyState("", "تعذر تحميل تفاصيل الطلب", err.message);
     }
   }
 
   function renderOfferCard(o, req, isResident) {
     const statusLabels = {
       pending: "قيد المراجعة",
-      accepted: "مقبول ✅",
+      accepted: "مقبول",
       rejected: "مرفوض",
       counter_requested: "تم طلب تفاوض",
       withdrawn: "مسحوب",
@@ -212,7 +218,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             <div class="flex items-center gap-2">
               <strong class="text-sm text-burgundy-900">${esc(o.provider_name)}</strong>
               ${o.provider_verified ? `<span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">✓ موثق</span>` : ""}
-              <span class="text-gold-700 font-bold">⭐ ${Number(o.provider_rating || 5).toFixed(1)} (${o.provider_jobs || 0} عمل)</span>
+              <span class="text-gold-700 font-bold"><span class="text-gold-600">★</span> ${Number(o.provider_rating || 5).toFixed(1)} (${o.provider_jobs || 0} عمل)</span>
             </div>
             <div class="text-stone-500 mt-0.5">الوصول خلال ${o.estimated_arrival_minutes} دقيقة • ${esc(o.availability_note || "")}</div>
           </div>
@@ -226,15 +232,15 @@ export async function renderRequestDetail(container, state, requestId, navigate)
         </div>
 
         ${o.notes ? `<p class="text-stone-700">${esc(o.notes)}</p>` : ""}
-        ${o.counter_offer_price != null ? `<div class="bg-amber-50 border border-amber-300 rounded-xl p-2 font-bold text-amber-900">🤝 عرض التفاوض من الساكن: أجرة خدمة ${formatCurrency(o.counter_offer_price)} ${o.counter_note ? `— ${esc(o.counter_note)}` : ""}</div>` : ""}
+        ${o.counter_offer_price != null ? `<div class="bg-amber-50 border border-amber-300 rounded-xl p-2 font-bold text-amber-900">عرض التفاوض من الساكن: أجرة خدمة ${formatCurrency(o.counter_offer_price)} ${o.counter_note ? `— ${esc(o.counter_note)}` : ""}</div>` : ""}
 
         ${
           isResident && ["published", "offers_received"].includes(req.status) && ["pending", "counter_requested"].includes(o.status)
             ? `<div class="flex flex-wrap gap-2 pt-1">
-                <button data-act="accept" data-oid="${o.id}" class="offer-act-btn px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">✅ قبول العرض</button>
-                <button data-act="counter" data-oid="${o.id}" class="offer-act-btn px-3.5 py-2 rounded-xl bg-gold-200 hover:bg-gold-400 text-burgundy-900 font-bold">🤝 تفاوض على السعر</button>
+                <button data-act="accept" data-oid="${o.id}" class="offer-act-btn px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">قبول العرض</button>
+                <button data-act="counter" data-oid="${o.id}" class="offer-act-btn px-3.5 py-2 rounded-xl bg-gold-200 hover:bg-gold-400 text-burgundy-900 font-bold">تفاوض على السعر</button>
                 <button data-act="reject" data-oid="${o.id}" class="offer-act-btn px-3.5 py-2 rounded-xl bg-rose-100 text-rose-800 font-bold">رفض</button>
-                <button data-chat-prov="${o.provider_id}" class="chat-offer-btn px-3.5 py-2 rounded-xl bg-white border border-cream-300 font-bold text-burgundy-800">💬 محادثة</button>
+                <button data-chat-prov="${o.provider_id}" class="chat-offer-btn px-3.5 py-2 rounded-xl bg-white border border-cream-300 font-bold text-burgundy-800">محادثة</button>
               </div>`
             : ""
         }
@@ -248,7 +254,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
     return `
       <div class="glass-card rounded-3xl p-5 space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="font-black text-base text-burgundy-900">🧾 الفاتورة النهائية والتحصيل</h3>
+          <h3 class="font-black text-base text-burgundy-900">الفاتورة النهائية والتحصيل</h3>
           <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${p?.status === "verified_paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}">
             ${p ? esc(p.status) : "بانتظار الفاتورة"}
           </span>
@@ -283,7 +289,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
                     <input id="bill-receipt" type="file" accept="image/*,.pdf" class="w-full rounded-xl border border-cream-300 p-1 bg-white" />
                   </div>
                 </div>
-                <button type="submit" class="px-4 py-2 rounded-xl burgundy-grad text-white font-extrabold">إرسال الفاتورة للساكن 🧾</button>
+                <button type="submit" class="px-4 py-2 rounded-xl burgundy-grad text-white font-extrabold">إرسال الفاتورة للساكن</button>
               </form>`
             : ""
         }
@@ -296,9 +302,9 @@ export async function renderRequestDetail(container, state, requestId, navigate)
                   <div>
                     <label class="block font-bold mb-1">وسيلة الدفع</label>
                     <select id="pay-method" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
-                      <option value="cash">💵 كاش</option>
-                      <option value="instapay">📲 إنستا باي (InstaPay)</option>
-                      <option value="wallet">👛 المحفظة</option>
+                      <option value="cash">كاش</option>
+                      <option value="instapay">إنستا باي (InstaPay)</option>
+                      <option value="wallet">المحفظة</option>
                     </select>
                   </div>
                   <div>
@@ -310,7 +316,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
                     <input id="pay-ref" type="text" placeholder="INSTA-123456" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white" />
                   </div>
                 </div>
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold">موافقة على الفاتورة والدفع ✅</button>
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold">موافقة على الفاتورة والدفع</button>
               </form>`
             : ""
         }
@@ -335,8 +341,8 @@ export async function renderRequestDetail(container, state, requestId, navigate)
     if (req.review) {
       return `
         <div class="glass-card rounded-3xl p-5 space-y-2">
-          <h3 class="font-black text-sm text-burgundy-900">⭐ تقييمك لهذه الخدمة</h3>
-          <div class="text-gold-600 font-bold">${"⭐".repeat(req.review.rating)} (${req.review.rating}/5)</div>
+          <h3 class="font-black text-sm text-burgundy-900">تقييمك لهذه الخدمة</h3>
+          <div class="text-gold-600 font-bold">${"★".repeat(req.review.rating)} (${req.review.rating}/5)</div>
           <p class="text-xs text-stone-700">${esc(req.review.comment || "بدون تعليق")}</p>
         </div>
       `;
@@ -344,17 +350,17 @@ export async function renderRequestDetail(container, state, requestId, navigate)
     if (!isResident) return "";
     return `
       <div class="glass-card rounded-3xl p-5 space-y-3">
-        <h3 class="font-black text-base text-burgundy-900">⭐ قيّم الخدمة ومقدم الخدمة</h3>
+        <h3 class="font-black text-base text-burgundy-900">قيّم الخدمة ومقدم الخدمة</h3>
         <form id="submit-review-form" class="space-y-3 text-xs">
           <select id="rev-stars" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white font-bold">
-            <option value="5">⭐⭐⭐⭐⭐ (5/5 ممتاز)</option>
-            <option value="4">⭐⭐⭐⭐ (4/5 جيد جداً)</option>
-            <option value="3">⭐⭐⭐ (3/5 مقبول)</option>
-            <option value="2">⭐⭐ (2/5 يحتاج تحسين)</option>
-            <option value="1">⭐ (1/5 سيئ)</option>
+            <option value="5">5/5 ممتاز</option>
+            <option value="4">4/5 جيد جداً</option>
+            <option value="3">3/5 مقبول</option>
+            <option value="2">2/5 يحتاج تحسين</option>
+            <option value="1">1/5 سيئ</option>
           </select>
           <textarea id="rev-comment" rows="2" placeholder="اكتب رأيك في الخدمة..." class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
-          <button type="submit" class="px-5 py-2.5 rounded-xl gold-shimmer text-burgundy-900 font-black">إرسال التقييم ⭐</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl gold-shimmer text-burgundy-900 font-black">إرسال التقييم</button>
         </form>
       </div>
     `;
@@ -370,7 +376,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             method: "PATCH",
             body: JSON.stringify({ status: b.dataset.next }),
           });
-          showToast("تم تحديث حالة الطلب ✅", "", "success");
+          showToast("تم تحديث حالة الطلب", "", "success");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");
@@ -392,7 +398,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             method: "PATCH",
             body: JSON.stringify({ status: "confirmed_by_resident", note: "أكد الساكن استلام الخدمة" }),
           });
-          showToast("تم إتمام الطلب بنجاح 🎉", "يمكنك الآن تقييم مقدم الخدمة.", "success");
+          showToast("تم إتمام الطلب بنجاح", "يمكنك الآن تقييم مقدم الخدمة.", "success");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");
@@ -433,7 +439,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             method: "PATCH",
             body: JSON.stringify({ status: "disputed", note: reason }),
           });
-          showToast("تم فتح بلاغ نزاع ⚠️", "ستقوم الإدارة بمراجعة الطلب والتواصل معكما.", "warning");
+          showToast("تم فتح بلاغ نزاع", "ستقوم الإدارة بمراجعة الطلب والتواصل معكما.", "warning");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");
@@ -464,7 +470,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             method: "POST",
             body: JSON.stringify(payload),
           });
-          showToast("تم تحديث العرض ✅", "", "success");
+          showToast("تم تحديث العرض", "", "success");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");
@@ -518,7 +524,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
               receipt_url: receiptUrl,
             }),
           });
-          showToast("تم إرسال الفاتورة للساكن 🧾", "", "success");
+          showToast("تم إرسال الفاتورة للساكن", "", "success");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");
@@ -555,7 +561,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
             method: "POST",
             body: JSON.stringify({ verified: true }),
           });
-          showToast("تم توثيق استلام المبلغ ✅", "تمت إضافة القيد للمحفظة المالية.", "success");
+          showToast("تم توثيق استلام المبلغ", "تمت إضافة القيد للمحفظة المالية.", "success");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");
@@ -576,7 +582,7 @@ export async function renderRequestDetail(container, state, requestId, navigate)
               comment: revForm.querySelector("#rev-comment").value,
             }),
           });
-          showToast("شكراً لتقييمك ⭐", "تم نشر التقييم على ملف مقدم الخدمة.", "success");
+          showToast("شكراً لتقييمك", "تم نشر التقييم على ملف مقدم الخدمة.", "success");
           load();
         } catch (err) {
           showToast("خطأ", err.message, "error");

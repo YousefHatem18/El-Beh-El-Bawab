@@ -10,7 +10,7 @@ export function renderProfile(container, state, refreshUser) {
     <div class="max-w-4xl mx-auto space-y-6">
       <div class="glass-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center gap-5">
         <div class="relative w-20 h-20 rounded-3xl burgundy-grad text-gold-300 flex items-center justify-center text-3xl font-black overflow-hidden shrink-0 border-2 border-gold-400">
-          ${user.avatar_url ? `<img src="${esc(user.avatar_url)}" class="w-full h-full object-cover" alt="" />` : esc(user.full_name?.charAt(0) || "👤")}
+          ${user.avatar_url ? `<img src="${esc(user.avatar_url)}" class="w-full h-full object-cover" alt="" />` : esc(user.full_name?.charAt(0) || "")}
         </div>
         <div class="flex-1 space-y-1">
           <div class="flex items-center gap-2 flex-wrap">
@@ -20,7 +20,7 @@ export function renderProfile(container, state, refreshUser) {
           </div>
           <div class="text-xs text-stone-500">${esc(user.phone)} • ${esc(user.email || "لا يوجد بريد إلكتروني")}</div>
           <label class="inline-block mt-2 cursor-pointer text-xs font-extrabold text-burgundy-700 hover:underline">
-            📷 تغيير الصورة الشخصية
+            تغيير الصورة الشخصية
             <input id="avatar-upload-inp" type="file" accept="image/*" class="hidden" />
           </label>
         </div>
@@ -28,7 +28,7 @@ export function renderProfile(container, state, refreshUser) {
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form id="profile-edit-form" class="lg:col-span-7 glass-card rounded-3xl p-6 space-y-4 text-xs sm:text-sm">
-          <h2 class="font-black text-base text-burgundy-900">✏️ تعديل البيانات الشخصية</h2>
+          <h2 class="font-black text-base text-burgundy-900">تعديل البيانات الشخصية</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1">الاسم بالكامل</label>
@@ -65,7 +65,7 @@ export function renderProfile(container, state, refreshUser) {
                           (c) => `
                         <label class="flex items-center gap-1.5 cursor-pointer">
                           <input type="checkbox" class="pr-srv-chk" value="${esc(c.slug)}" ${(prof.services_offered || []).includes(c.slug) ? "checked" : ""} />
-                          <span>${esc(c.icon)} ${esc(c.name_ar)}</span>
+                          <span>${esc(c.name_ar)}</span>
                         </label>`
                         )
                         .join("")}
@@ -80,7 +80,7 @@ export function renderProfile(container, state, refreshUser) {
         <!-- Join Additional Building -->
         <div class="lg:col-span-5 space-y-5">
           <div class="glass-card rounded-3xl p-6 space-y-3 text-xs">
-            <h2 class="font-black text-base text-burgundy-900">🏢 عماراتك المنضم إليها</h2>
+            <h2 class="font-black text-base text-burgundy-900">عماراتك المنضم إليها</h2>
             <div class="space-y-2">
               ${(user.memberships || [])
                 .map(
@@ -113,7 +113,7 @@ export function renderProfile(container, state, refreshUser) {
       const fd = new FormData();
       fd.append("file", file);
       await uploadFile("/auth/profile/avatar", fd);
-      showToast("تم تحديث الصورة الشخصية ✅", "", "success");
+      showToast("تم تحديث الصورة الشخصية", "", "success");
       await refreshUser();
       renderProfile(container, state, refreshUser);
     } catch (err) {
@@ -136,7 +136,7 @@ export function renderProfile(container, state, refreshUser) {
     }
     try {
       await apiFetch("/auth/profile", { method: "PUT", body: JSON.stringify(payload) });
-      showToast("تم حفظ الملف الشخصي ✅", "", "success");
+      showToast("تم حفظ الملف الشخصي", "", "success");
       await refreshUser();
       renderProfile(container, state, refreshUser);
     } catch (err) {

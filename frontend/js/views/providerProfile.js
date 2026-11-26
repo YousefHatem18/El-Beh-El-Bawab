@@ -13,7 +13,7 @@ export async function renderProviderProfile(container, state, providerId, naviga
         <div class="burgundy-grad text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
           <div class="flex items-center gap-4">
             <div class="w-16 h-16 rounded-2xl bg-gold-500 text-burgundy-900 flex items-center justify-center text-3xl font-black overflow-hidden">
-              ${prov.avatar_url ? `<img src="${esc(prov.avatar_url)}" class="w-full h-full object-cover" alt="" />` : "🛎️"}
+              ${prov.avatar_url ? `<img src="${esc(prov.avatar_url)}" class="w-full h-full object-cover" alt="" />` : esc(prov.full_name?.charAt(0) || "")}
             </div>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
@@ -24,7 +24,7 @@ export async function renderProviderProfile(container, state, providerId, naviga
             </div>
           </div>
           <div class="grid grid-cols-3 gap-3 text-center bg-black/20 p-3 rounded-2xl border border-white/10 text-xs">
-            <div><div class="text-xl font-black text-gold-400">⭐ ${Number(prov.rating_avg || 5).toFixed(1)}</div><div class="text-cream-200">التقييم</div></div>
+            <div><div class="text-xl font-black text-gold-400"><span>★</span> ${Number(prov.rating_avg || 5).toFixed(1)}</div><div class="text-cream-200">التقييم</div></div>
             <div><div class="text-xl font-black text-white">${prov.rating_count || 0}</div><div class="text-cream-200">مراجعة</div></div>
             <div><div class="text-xl font-black text-emerald-300">${prov.completed_jobs_count || 0}</div><div class="text-cream-200">عمل مكتمل</div></div>
           </div>
@@ -32,7 +32,7 @@ export async function renderProviderProfile(container, state, providerId, naviga
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-8 glass-card rounded-3xl p-5 space-y-4">
-            <h2 class="font-black text-base text-burgundy-900">💬 آراء وتقييمات السكان الموثقة</h2>
+            <h2 class="font-black text-base text-burgundy-900">آراء وتقييمات السكان الموثقة</h2>
             <div class="space-y-3">
               ${
                 prov.reviews?.length
@@ -42,7 +42,7 @@ export async function renderProviderProfile(container, state, providerId, naviga
                       <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200 space-y-1.5 text-xs">
                         <div class="flex items-center justify-between">
                           <strong class="text-sm text-stone-900">${esc(r.resident_name)}</strong>
-                          <span class="text-gold-600 font-bold">${"⭐".repeat(r.rating)} (${r.rating}/5)</span>
+                          <span class="text-gold-600 font-bold">${"★".repeat(r.rating)} (${r.rating}/5)</span>
                         </div>
                         <div class="text-burgundy-700 font-bold">الخدمة: ${esc(r.request_title)}</div>
                         <p class="text-stone-700">${esc(r.comment || "")}</p>
@@ -50,14 +50,14 @@ export async function renderProviderProfile(container, state, providerId, naviga
                       </div>`
                       )
                       .join("")
-                  : emptyState("⭐", "لا توجد تقييمات بعد", "تُضاف التقييمات فقط من السكان بعد إتمام الخدمة وتأكيدها.")
+                  : emptyState("", "لا توجد تقييمات بعد", "تُضاف التقييمات فقط من السكان بعد إتمام الخدمة وتأكيدها.")
               }
             </div>
           </div>
 
           <div class="lg:col-span-4 space-y-4">
             <div class="glass-card rounded-3xl p-5 space-y-3 text-xs">
-              <h3 class="font-black text-sm text-burgundy-900">🛠️ الخدمات المقدمة</h3>
+              <h3 class="font-black text-sm text-burgundy-900">الخدمات المقدمة</h3>
               <div class="flex flex-wrap gap-1.5">
                 ${
                   prov.services_offered?.length
@@ -68,7 +68,7 @@ export async function renderProviderProfile(container, state, providerId, naviga
             </div>
 
             <div class="glass-card rounded-3xl p-5 space-y-3 text-xs">
-              <h3 class="font-black text-sm text-burgundy-900">⚠️ الإبلاغ عن مشكلة</h3>
+              <h3 class="font-black text-sm text-burgundy-900">الإبلاغ عن مشكلة</h3>
               <form id="prov-report-form" class="space-y-2.5">
                 <input id="rep-subj" type="text" required placeholder="موضوع البلاغ" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
                 <textarea id="rep-det" rows="2" required placeholder="اشرح المشكلة للإدارة..." class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
@@ -101,6 +101,6 @@ export async function renderProviderProfile(container, state, providerId, naviga
       }
     };
   } catch (err) {
-    container.innerHTML = emptyState("⚠️", "تعذر تحميل ملف مقدم الخدمة", err.message);
+    container.innerHTML = emptyState("", "تعذر تحميل ملف مقدم الخدمة", err.message);
   }
 }

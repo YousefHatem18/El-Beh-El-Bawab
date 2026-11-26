@@ -28,7 +28,7 @@ export async function renderWallet(container, state, navigate) {
       container.innerHTML = `
         <div class="space-y-6">
           <div>
-            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">💰 المحفظة والإدارة المالية</h1>
+            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">المحفظة والإدارة المالية</h1>
             <p class="text-xs text-stone-500">فصل واضح بين تكلفة المشتريات الفعلية وأجرة الخدمة والإكراميات مع التحقق قبل الاعتماد</p>
           </div>
 
@@ -75,7 +75,7 @@ export async function renderWallet(container, state, navigate) {
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Payments & Bills -->
             <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
-              <h3 class="font-black text-base text-burgundy-900">🧾 فواتير الطلبات والتحقق من الدفع</h3>
+              <h3 class="font-black text-base text-burgundy-900">فواتير الطلبات والتحقق من الدفع</h3>
               <div class="space-y-3">
                 ${
                   payments.length
@@ -97,7 +97,7 @@ export async function renderWallet(container, state, navigate) {
                         </div>`
                         )
                         .join("")
-                    : emptyState("🧾", "لا توجد فواتير بعد", "عند قبول عرض وتسجيل الفاتورة ستظهر هنا.")
+                    : emptyState("", "لا توجد فواتير بعد", "عند قبول عرض وتسجيل الفاتورة ستظهر هنا.")
                 }
               </div>
             </div>
@@ -107,17 +107,17 @@ export async function renderWallet(container, state, navigate) {
               ${
                 !isProv
                   ? `<div class="glass-card rounded-3xl p-5 space-y-3">
-                      <h3 class="font-black text-sm text-burgundy-900">➕ تسجيل شحن محفظة / صيانة عمارة</h3>
+                      <h3 class="font-black text-sm text-burgundy-900">تسجيل شحن محفظة / صيانة عمارة</h3>
                       <form id="manual-tx-form" class="space-y-3 text-xs">
                         <select id="mtx-type" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white font-bold">
-                          <option value="wallet_topup">👛 شحن رصيد المحفظة</option>
-                          <option value="maintenance_fee">🏢 سداد صيانة العمارة الشهرية</option>
+                          <option value="wallet_topup">شحن رصيد المحفظة</option>
+                          <option value="maintenance_fee">سداد صيانة العمارة الشهرية</option>
                         </select>
                         <div class="grid grid-cols-2 gap-2">
                           <input id="mtx-amount" type="number" min="10" value="300" required class="rounded-xl border border-cream-300 px-3 py-2" placeholder="المبلغ" />
                           <select id="mtx-method" class="rounded-xl border border-cream-300 px-3 py-2 bg-white">
-                            <option value="instapay">📲 InstaPay</option>
-                            <option value="cash">💵 كاش</option>
+                            <option value="instapay">InstaPay</option>
+                            <option value="cash">كاش</option>
                           </select>
                         </div>
                         <input id="mtx-desc" type="text" required placeholder="البيان (مثال: تحويل إنستا باي لشحن المحفظة)" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
@@ -128,7 +128,7 @@ export async function renderWallet(container, state, navigate) {
               }
 
               <div class="glass-card rounded-3xl p-5 space-y-3">
-                <h3 class="font-black text-sm text-burgundy-900">📒 سجل الحركات المالية</h3>
+                <h3 class="font-black text-sm text-burgundy-900">سجل الحركات المالية</h3>
                 <div class="space-y-2 max-h-[360px] overflow-y-auto">
                   ${
                     txs.length
@@ -174,7 +174,7 @@ export async function renderWallet(container, state, navigate) {
                 description: mtxForm.querySelector("#mtx-desc").value,
               }),
             });
-            showToast("تم تسجيل المعاملة المالية ✅", "", "success");
+            showToast("تم تسجيل المعاملة المالية", "", "success");
             load();
           } catch (err) {
             showToast("خطأ", err.message, "error");
@@ -182,7 +182,7 @@ export async function renderWallet(container, state, navigate) {
         };
       }
     } catch (err) {
-      container.innerHTML = emptyState("⚠️", "تعذر تحميل المحفظة", err.message);
+      container.innerHTML = emptyState("", "تعذر تحميل المحفظة", err.message);
     }
   }
 

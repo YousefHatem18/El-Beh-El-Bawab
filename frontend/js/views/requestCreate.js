@@ -1,9 +1,9 @@
 import { apiFetch, uploadFile } from "../api.js";
-import { esc, showConfirmDialog, showToast } from "../ui.js";
+import { dynamicFieldLabel, esc, formatDynamicFieldValue, showConfirmDialog, showToast } from "../ui.js";
 
 const QUICK_TEMPLATES = [
   {
-    label: "🔥 تغيير أنبوبة بوتاجاز",
+    label: "تغيير أنبوبة بوتاجاز",
     category_slug: "gas_cylinder",
     urgency: "urgent",
     title: "تغيير أنبوبة البوتاجاز وفحص المنظم",
@@ -16,7 +16,7 @@ const QUICK_TEMPLATES = [
     },
   },
   {
-    label: "🛒 عيش سخن ولبن وبيض",
+    label: "عيش سخن ولبن وبيض",
     category_slug: "groceries",
     urgency: "urgent",
     title: "طلبات فطار: عيش سخن ولبن وبيض",
@@ -29,7 +29,7 @@ const QUICK_TEMPLATES = [
     },
   },
   {
-    label: "💊 أدوية من الصيدلية",
+    label: "أدوية من الصيدلية",
     category_slug: "pharmacy",
     urgency: "urgent",
     title: "إحضار أدوية من أقرب صيدلية",
@@ -41,7 +41,7 @@ const QUICK_TEMPLATES = [
     },
   },
   {
-    label: "🚗 غسيل السيارة بالجراج",
+    label: "غسيل السيارة بالجراج",
     category_slug: "car_wash",
     urgency: "scheduled",
     title: "غسيل السيارة صباحاً في الباكية",
@@ -64,7 +64,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
     {
       role: "assistant",
       content:
-        "أهلاً بحضرتك يا فندم! أنا عم عبد السميع الذكي 🛎️. احكيلي بالعامية المصرية (أو بالإنجليزي) محتاج إيه النهارده — مثلاً تغيير أنبوبة، طلبات سوبر ماركت، صيدلية، أو سباكة — وهسألك لو في حاجة ناقصة وأجهزلك الطلب عشان تراجعه وتأكده.",
+        "أهلاً بحضرتك يا فندم! أنا عم عبد السميع الذكي. احكيلي بالعامية المصرية (أو بالإنجليزي) محتاج إيه النهارده — مثلاً تغيير أنبوبة، طلبات سوبر ماركت، صيدلية، أو سباكة — وهسألك لو في حاجة ناقصة وأجهزلك الطلب عشان تراجعه وتأكده.",
     },
   ];
   let aiExtracted = null;
@@ -77,15 +77,15 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
       <div class="space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">✨ إنشاء طلب خدمة جديد</h1>
+            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">إنشاء طلب خدمة جديد</h1>
             <p class="text-xs text-stone-500">اختر التحدث مع المساعد الذكي أو تعبئة النموذج التفصيلي مباشرة</p>
           </div>
           <div class="flex bg-white p-1 rounded-2xl border border-cream-300 shadow-xs text-xs font-extrabold">
             <button type="button" id="mode-ai-btn" class="px-4 py-2 rounded-xl transition ${mode === "ai" ? "burgundy-grad text-white" : "text-stone-600"}">
-              🤖 المساعد الذكي (AI)
+              المساعد الذكي (AI)
             </button>
             <button type="button" id="mode-form-btn" class="px-4 py-2 rounded-xl transition ${mode === "form" ? "burgundy-grad text-white" : "text-stone-600"}">
-              📝 النموذج التقليدي
+              النموذج التقليدي
             </button>
           </div>
         </div>
@@ -120,7 +120,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
         <div class="lg:col-span-8 glass-card rounded-3xl p-5 sm:p-6 space-y-5">
           <!-- Quick Templates -->
           <div>
-            <div class="text-xs font-extrabold text-stone-500 mb-2">⚡ قوالب سريعة:</div>
+            <div class="text-xs font-extrabold text-stone-500 mb-2">قوالب سريعة:</div>
             <div class="flex flex-wrap gap-2">
               ${QUICK_TEMPLATES.map(
                 (t, idx) => `
@@ -136,15 +136,15 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
               <div>
                 <label class="block text-xs font-bold text-stone-700 mb-1">فئة الخدمة</label>
                 <select id="rf-cat" class="w-full rounded-xl border border-cream-300 px-3 py-2.5 text-sm font-bold bg-white">
-                  ${categories.map((c) => `<option value="${esc(c.slug)}" ${c.slug === selectedSlug ? "selected" : ""}>${esc(c.icon)} ${esc(c.name_ar)}</option>`).join("")}
+                  ${categories.map((c) => `<option value="${esc(c.slug)}" ${c.slug === selectedSlug ? "selected" : ""}>${esc(c.name_ar)}</option>`).join("")}
                 </select>
               </div>
               <div>
                 <label class="block text-xs font-bold text-stone-700 mb-1">درجة الاستعجال</label>
                 <select id="rf-urgency" class="w-full rounded-xl border border-cream-300 px-3 py-2.5 text-sm bg-white">
-                  <option value="normal">🟢 عادي</option>
-                  <option value="urgent">🔥 مستعجل الآن</option>
-                  <option value="scheduled">⏰ مجدول بموعد</option>
+                  <option value="normal">عادي</option>
+                  <option value="urgent">مستعجل الآن</option>
+                  <option value="scheduled">مجدول بموعد</option>
                 </select>
               </div>
             </div>
@@ -163,7 +163,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
             ${
               dynFields.length
                 ? `<div class="bg-cream-50 border border-gold-300/70 rounded-2xl p-4 space-y-3">
-                    <div class="text-xs font-black text-burgundy-900">📋 تفاصيل خاصة بخدمة: ${esc(activeCat.name_ar)}</div>
+                    <div class="text-xs font-black text-burgundy-900">تفاصيل خاصة بخدمة: ${esc(activeCat.name_ar)}</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       ${dynFields
                         .map((f) => {
@@ -207,9 +207,9 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
               <div>
                 <label class="block text-xs font-bold text-stone-700 mb-1">وسيلة الدفع المفضلة</label>
                 <select id="rf-payment" class="w-full rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white">
-                  <option value="cash">💵 كاش</option>
-                  <option value="instapay">📲 إنستا باي (InstaPay)</option>
-                  <option value="wallet">👛 المحفظة</option>
+                  <option value="cash">كاش</option>
+                  <option value="instapay">إنستا باي (InstaPay)</option>
+                  <option value="wallet">المحفظة</option>
                 </select>
               </div>
             </div>
@@ -227,10 +227,10 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
 
             <div class="flex flex-wrap gap-3 pt-2">
               <button type="submit" data-pub="true" class="flex-1 py-3 rounded-xl burgundy-grad text-white font-extrabold text-sm shadow-md hover:opacity-95 transition">
-                🚀 نشر الطلب واستقبال العروض
+                نشر الطلب واستقبال العروض
               </button>
               <button type="button" id="save-draft-btn" class="px-5 py-3 rounded-xl bg-cream-200 hover:bg-cream-300 text-stone-800 font-bold text-sm transition">
-                💾 حفظ كمسودة
+                حفظ كمسودة
               </button>
             </div>
           </form>
@@ -239,7 +239,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
         <!-- Apartment Info Sidebar -->
         <div class="lg:col-span-4 space-y-4">
           <div class="glass-card rounded-3xl p-5 space-y-3">
-            <h3 class="font-black text-sm text-burgundy-900">📍 بيانات موقع التوصيل التلقائية</h3>
+            <h3 class="font-black text-sm text-burgundy-900">بيانات موقع التوصيل التلقائية</h3>
             <div class="bg-cream-50 rounded-2xl p-3.5 text-xs space-y-1.5 border border-cream-200">
               <div><strong>الساكن:</strong> ${esc(user.full_name)}</div>
               <div><strong>الشقة:</strong> ${esc(user.profile?.apartment_number || "غير محددة")}</div>
@@ -248,9 +248,9 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
             <p class="text-[11px] text-stone-500">لا يظهر رقم هاتفك الشخصي في العروض العامة لحماية خصوصيتك.</p>
           </div>
           <div class="burgundy-grad text-white rounded-3xl p-5 space-y-2.5">
-            <div class="font-black text-sm text-gold-300">💡 هل تفضل الكتابة بالعامية؟</div>
+            <div class="font-black text-sm text-gold-300">هل تفضل الكتابة بالعامية؟</div>
             <p class="text-xs text-cream-200">استخدم المساعد الذكي ليحول كلامك الطبيعي إلى طلب منظم ويسألك عن التفاصيل الناقصة قبل النشر.</p>
-            <button type="button" id="switch-to-ai-side" class="w-full py-2 rounded-xl gold-shimmer text-burgundy-900 font-extrabold text-xs">تبديل للمساعد الذكي 🤖</button>
+            <button type="button" id="switch-to-ai-side" class="w-full py-2 rounded-xl gold-shimmer text-burgundy-900 font-extrabold text-xs">تبديل للمساعد الذكي</button>
           </div>
         </div>
       </div>
@@ -278,7 +278,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
           const field = el.querySelector(`.rf-dyn[data-dyn-key="${k}"]`);
           if (field) field.value = v;
         });
-        showToast("تم تطبيق القالب السريع ✨", "يمكنك تعديل أي تفاصيل قبل النشر.", "info");
+        showToast("تم تطبيق القالب السريع", "يمكنك تعديل أي تفاصيل قبل النشر.", "info");
       };
     });
 
@@ -314,7 +314,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
           await uploadFile(`/requests/${created.id}/attachments`, fd);
         }
         showToast(
-          publishNow ? "تم نشر الطلب بنجاح 🚀" : "تم حفظ المسودة 💾",
+          publishNow ? "تم نشر الطلب بنجاح" : "تم حفظ المسودة",
           "سيتم إخطارك فور وصول عروض مقدمي الخدمة.",
           "success"
         );
@@ -344,15 +344,15 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
                 <div class="text-[11px] text-gold-200">يفهم العامية المصرية والإنجليزية • لا ينشر بدون تأكيدك</div>
               </div>
             </div>
-            <button id="ai-reset-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">🔄 محادثة جديدة</button>
+            <button id="ai-reset-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">محادثة جديدة</button>
           </div>
 
           <!-- Examples -->
           <div class="bg-cream-50 border-b border-cream-200 px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-xs">
             <span class="font-bold text-stone-500 whitespace-nowrap">جرب:</span>
-            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="يا عم أنا محتاج حد يغيرلي أنبوبة البوتاجاز النهارده.">🔥 تغيير أنبوبة البوتاجاز</button>
-            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="عايز حد يجيبلي طلبات من السوبر ماركت، لبن وبيض وعيش.">🛒 طلبات سوبر ماركت</button>
-            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="I need someone to wash my car in parking spot 4 tomorrow morning.">🚗 English Car Wash</button>
+            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="يا عم أنا محتاج حد يغيرلي أنبوبة البوتاجاز النهارده.">تغيير أنبوبة البوتاجاز</button>
+            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="عايز حد يجيبلي طلبات من السوبر ماركت، لبن وبيض وعيش.">طلبات سوبر ماركت</button>
+            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="I need someone to wash my car in parking spot 4 tomorrow morning.">English Car Wash</button>
           </div>
 
           <!-- Messages -->
@@ -373,7 +373,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
 
           <!-- Input -->
           <form id="ai-send-form" class="p-3 bg-white border-t border-cream-200 flex items-center gap-2">
-            <button id="ai-voice-btn" type="button" title="إدخال صوتي" class="p-3 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-base">🎙️</button>
+            <button id="ai-voice-btn" type="button" title="إدخال صوتي" class="px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-xs font-bold">تحدث</button>
             <input id="ai-input" type="text" required placeholder="اكتب طلبك أو أجب على سؤال المساعد..." class="flex-1 rounded-xl border border-cream-300 px-4 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
             <button type="submit" ${aiLoading ? "disabled" : ""} class="px-5 py-2.5 rounded-xl burgundy-grad text-white font-extrabold text-sm hover:opacity-95 disabled:opacity-50">إرسال</button>
           </form>
@@ -383,9 +383,9 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
         <div class="lg:col-span-5 space-y-4">
           <div class="glass-card rounded-3xl p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-cream-200 pb-3">
-              <h3 class="font-black text-sm sm:text-base text-burgundy-900">📋 معاينة الطلب المستخرج</h3>
+              <h3 class="font-black text-sm sm:text-base text-burgundy-900">معاينة الطلب المستخرج</h3>
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${aiReady ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
-                ${aiExtracted ? (aiReady ? "✅ جاهز للتأكيد" : "⏳ بانتظار توضيحات") : "في انتظار رسالتك"}
+                ${aiExtracted ? (aiReady ? "جاهز للتأكيد" : "بانتظار توضيحات") : "في انتظار رسالتك"}
               </span>
             </div>
 
@@ -405,7 +405,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
                   <div>
                     <label class="block font-bold text-stone-700 mb-1">الفئة</label>
                     <select id="prev-cat" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white font-bold">
-                      ${categories.map((c) => `<option value="${esc(c.slug)}" ${c.slug === aiExtracted.category_slug ? "selected" : ""}>${esc(c.icon)} ${esc(c.name_ar)}</option>`).join("")}
+                      ${categories.map((c) => `<option value="${esc(c.slug)}" ${c.slug === aiExtracted.category_slug ? "selected" : ""}>${esc(c.name_ar)}</option>`).join("")}
                     </select>
                   </div>
                   <div>
@@ -420,9 +420,9 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
                     <div>
                       <label class="block font-bold text-stone-700 mb-1">الاستعجال</label>
                       <select id="prev-urg" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
-                        <option value="normal" ${aiExtracted.urgency === "normal" ? "selected" : ""}>🟢 عادي</option>
-                        <option value="urgent" ${aiExtracted.urgency === "urgent" ? "selected" : ""}>🔥 مستعجل</option>
-                        <option value="scheduled" ${aiExtracted.urgency === "scheduled" ? "selected" : ""}>⏰ بموعد</option>
+                        <option value="normal" ${aiExtracted.urgency === "normal" ? "selected" : ""}>عادي</option>
+                        <option value="urgent" ${aiExtracted.urgency === "urgent" ? "selected" : ""}>مستعجل</option>
+                        <option value="scheduled" ${aiExtracted.urgency === "scheduled" ? "selected" : ""}>بموعد</option>
                       </select>
                     </div>
                     <div>
@@ -438,9 +438,9 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
                     <div>
                       <label class="block font-bold text-stone-700 mb-1">الدفع</label>
                       <select id="prev-pay" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
-                        <option value="cash" ${aiExtracted.payment_method === "cash" ? "selected" : ""}>💵 كاش</option>
-                        <option value="instapay" ${aiExtracted.payment_method === "instapay" ? "selected" : ""}>📲 إنستا باي</option>
-                        <option value="wallet" ${aiExtracted.payment_method === "wallet" ? "selected" : ""}>👛 محفظة</option>
+                        <option value="cash" ${aiExtracted.payment_method === "cash" ? "selected" : ""}>كاش</option>
+                        <option value="instapay" ${aiExtracted.payment_method === "instapay" ? "selected" : ""}>إنستا باي</option>
+                        <option value="wallet" ${aiExtracted.payment_method === "wallet" ? "selected" : ""}>محفظة</option>
                       </select>
                     </div>
                   </div>
@@ -449,13 +449,14 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
                       ? `<div class="bg-cream-50 border border-cream-300 rounded-xl p-2.5 space-y-1">
                           <div class="font-bold text-burgundy-800">تفاصيل مستخرجة:</div>
                           ${Object.entries(aiExtracted.dynamic_fields)
-                            .map(([k, v]) => `<div><span class="text-stone-500">${esc(k)}:</span> <strong>${esc(v)}</strong></div>`)
+                            .filter(([k, v]) => dynamicFieldLabel(categories, aiExtracted.category_slug, k) && formatDynamicFieldValue(v))
+                            .map(([k, v]) => `<div><span class="text-stone-500">${esc(dynamicFieldLabel(categories, aiExtracted.category_slug, k))}:</span> <strong>${esc(formatDynamicFieldValue(v))}</strong></div>`)
                             .join("")}
                         </div>`
                       : ""
                   }
                   <button id="ai-publish-btn" type="button" class="w-full py-3 rounded-xl burgundy-grad text-white font-black text-sm shadow-md hover:opacity-95 transition">
-                    ✅ تأكيد ونشر الطلب لمقدمي الخدمة
+                    تأكيد ونشر الطلب لمقدمي الخدمة
                   </button>
                 </div>
               `
@@ -529,7 +530,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
         const transcript = evt.results?.[0]?.[0]?.transcript;
         if (transcript) {
           el.querySelector("#ai-input").value = transcript;
-          showToast("تم التقاط الصوت 🎙️", transcript, "info");
+          showToast("تم التقاط الصوت", transcript, "info");
         }
       };
       rec.onerror = () => showToast("تعذر التقاط الصوت", "تأكد من صلاحية الميكروفون", "error");
@@ -563,7 +564,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
               payment_method: el.querySelector("#prev-pay").value,
             }),
           });
-          showToast("تم نشر الطلب بنجاح 🎉", "سيصلك إشعار عند وصول العروض.", "success");
+          showToast("تم نشر الطلب بنجاح", "سيصلك إشعار عند وصول العروض.", "success");
           navigate(`request:${created.id}`);
         } catch (err) {
           showToast("تعذر نشر الطلب", err.message, "error");

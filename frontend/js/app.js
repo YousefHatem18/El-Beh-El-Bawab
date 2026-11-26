@@ -1,5 +1,5 @@
 import { apiFetch, connectRealtime, getToken, setToken } from "./api.js";
-import { ROLE_LABELS, esc, showToast } from "./ui.js";
+import { ROLE_LABELS, cleanUiText, esc, iconSvg, showToast } from "./ui.js";
 import { renderLanding } from "./views/landing.js";
 import { renderAuth } from "./views/auth.js";
 import { renderResidentDashboard } from "./views/residentDashboard.js";
@@ -74,10 +74,10 @@ function initRealtime() {
   }
   state.ws = connectRealtime((payload) => {
     if (payload.event === "notification") {
-      showToast(payload.data?.title || "إشعار جديد", payload.data?.body || "", "info");
+      showToast(cleanUiText(payload.data?.title || "إشعار جديد"), cleanUiText(payload.data?.body || ""), "info");
       refreshNotifications();
     } else if (payload.event === "chat_message") {
-      showToast("رسالة جديدة 💬", payload.message?.content || "", "info");
+      showToast("رسالة جديدة", payload.message?.content || "", "info");
       if (state.route === "chat") renderCurrentRoute();
     } else if (payload.event === "offer_received" || payload.event === "request_status") {
       refreshNotifications();
@@ -108,18 +108,18 @@ function logout() {
 function getNavItems() {
   if (!state.user) return [];
   const r = state.user.role;
-  const items = [{ id: "dashboard", label: "الرئيسية", icon: "🏠" }];
+  const items = [{ id: "dashboard", label: "الرئيسية", icon: "home" }];
   if (r === "resident") {
-    items.push({ id: "create-request:ai", label: "المساعد الذكي", icon: "🤖" });
-    items.push({ id: "create-request:form", label: "طلب جديد", icon: "➕" });
+    items.push({ id: "create-request:ai", label: "المساعد الذكي", icon: "assistant" });
+    items.push({ id: "create-request:form", label: "طلب جديد", icon: "plus" });
   }
-  items.push({ id: "chat", label: "المحادثات", icon: "💬" });
-  items.push({ id: "wallet", label: "المحفظة", icon: "💰" });
-  items.push({ id: "building", label: "العمارة", icon: "🏢" });
+  items.push({ id: "chat", label: "المحادثات", icon: "chat" });
+  items.push({ id: "wallet", label: "المحفظة", icon: "wallet" });
+  items.push({ id: "building", label: "العمارة", icon: "building" });
   if (r === "building_admin" || r === "super_admin") {
-    items.push({ id: "admin", label: "الإدارة", icon: "👑" });
+    items.push({ id: "admin", label: "الإدارة", icon: "admin" });
   }
-  items.push({ id: "profile", label: "حسابي", icon: "👤" });
+  items.push({ id: "profile", label: "حسابي", icon: "user" });
   return items;
 }
 
@@ -144,7 +144,7 @@ function renderShell(renderContentFn) {
             ${
               state.buildings.length
                 ? `<select id="active-bld-select" class="hidden sm:block bg-black/25 border border-white/20 text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none">
-                    ${state.buildings.map((b) => `<option class="text-stone-900" value="${b.id}" ${b.id === state.activeBuildingId ? "selected" : ""}>🏢 ${esc(b.name)} (${esc(b.invite_code)})</option>`).join("")}
+                    ${state.buildings.map((b) => `<option class="text-stone-900" value="${b.id}" ${b.id === state.activeBuildingId ? "selected" : ""}>${esc(b.name)} (${esc(b.invite_code)})</option>`).join("")}
                   </select>`
                 : ""
             }
@@ -154,7 +154,7 @@ function renderShell(renderContentFn) {
             <!-- Notifications Bell -->
             <div class="relative">
               <button id="notif-bell-btn" type="button" class="relative p-2 rounded-xl bg-white/10 hover:bg-white/20 transition">
-                <span>🔔</span>
+                ${iconSvg("bell", "w-5 h-5")}
                 <span id="nav-notif-badge" class="${state.unreadNotifications ? "" : "hidden"} absolute -top-1 -left-1 min-w-5 h-5 px-1 rounded-full bg-gold-500 text-burgundy-900 text-[10px] font-black flex items-center justify-center">${state.unreadNotifications}</span>
               </button>
               <div id="notif-popover" class="hidden absolute left-0 mt-2 w-80 bg-white text-stone-900 rounded-2xl shadow-2xl border border-cream-300 p-3 z-40 space-y-2">
@@ -179,7 +179,7 @@ function renderShell(renderContentFn) {
                 <button data-nav="${it.id}" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition flex items-center gap-1.5 ${
                 isCur ? "gold-shimmer text-burgundy-900 shadow-sm" : "bg-white/10 text-cream-100 hover:bg-white/20"
               }">
-                  <span>${it.icon}</span>
+                  ${iconSvg(it.icon, "w-4 h-4")}
                   <span>${esc(it.label)}</span>
                 </button>`;
             })
@@ -200,7 +200,7 @@ function renderShell(renderContentFn) {
               <button data-nav="${it.id}" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-extrabold ${
               isCur ? "text-burgundy-800 bg-burgundy-50" : "text-stone-500"
             }">
-                <span class="text-base">${it.icon}</span>
+                ${iconSvg(it.icon, "w-4 h-4")}
                 <span>${esc(it.label)}</span>
               </button>`;
           })
@@ -235,8 +235,8 @@ function renderShell(renderContentFn) {
             .map(
               (n) => `
             <div class="p-2 rounded-xl ${n.is_read ? "bg-cream-50" : "bg-burgundy-50 border border-burgundy-200"}">
-              <div class="font-bold text-burgundy-900">${esc(n.title)}</div>
-              <div class="text-stone-600">${esc(n.body)}</div>
+              <div class="font-bold text-burgundy-900">${esc(cleanUiText(n.title))}</div>
+              <div class="text-stone-600">${esc(cleanUiText(n.body))}</div>
             </div>`
             )
             .join("")

@@ -30,16 +30,16 @@ export async function renderAdminDashboard(container, state, navigate) {
         <div class="space-y-6">
           <div class="burgundy-grad text-white rounded-3xl p-6 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <div class="text-xs font-black text-gold-300">${isSuper ? "👑 لوحة تحكم مدير المنصة (Super Admin)" : "🏢 لوحة إدارة العمارة (Building Admin)"}</div>
+              <div class="text-xs font-black text-gold-300">${isSuper ? "لوحة تحكم مدير المنصة (Super Admin)" : "لوحة إدارة العمارة (Building Admin)"}</div>
               <h1 class="text-2xl font-black mt-1">${esc(user.full_name)}</h1>
             </div>
             <div class="flex flex-wrap gap-2 text-xs font-extrabold">
-              ${isSuper ? `<button data-atab="overview" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "overview" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">📊 المنصة</button>` : ""}
-              ${isSuper ? `<button data-atab="buildings" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "buildings" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">🏢 العمارات والاشتراكات</button>` : ""}
-              ${isSuper ? `<button data-atab="users" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "users" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">👥 المستخدمون</button>` : ""}
-              ${activeBuildingId ? `<button data-atab="building_mgmt" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "building_mgmt" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">🔑 إدارة العمارة</button>` : ""}
-              <button data-atab="reports" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "reports" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">⚠️ البلاغات (${bReports.length})</button>
-              ${isSuper ? `<button data-atab="logs" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "logs" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">📜 سجل التدقيق</button>` : ""}
+              ${isSuper ? `<button data-atab="overview" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "overview" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">المنصة</button>` : ""}
+              ${isSuper ? `<button data-atab="buildings" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "buildings" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">العمارات والاشتراكات</button>` : ""}
+              ${isSuper ? `<button data-atab="users" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "users" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">المستخدمون</button>` : ""}
+              ${activeBuildingId ? `<button data-atab="building_mgmt" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "building_mgmt" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">إدارة العمارة</button>` : ""}
+              <button data-atab="reports" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "reports" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">البلاغات (${bReports.length})</button>
+              ${isSuper ? `<button data-atab="logs" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "logs" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">سجل التدقيق</button>` : ""}
             </div>
           </div>
 
@@ -62,7 +62,7 @@ export async function renderAdminDashboard(container, state, navigate) {
       else if (activeTab === "reports") renderReportsTab(body, bReports);
       else renderBuildingMgmt(body, bDetails, bStats, bDirectory);
     } catch (err) {
-      container.innerHTML = emptyState("⚠️", "تعذر تحميل لوحة الإدارة", err.message);
+      container.innerHTML = emptyState("", "تعذر تحميل لوحة الإدارة", err.message);
     }
   }
 
@@ -84,7 +84,7 @@ export async function renderAdminDashboard(container, state, navigate) {
     el.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form id="adm-new-bld" class="lg:col-span-4 glass-card rounded-3xl p-5 space-y-3 text-xs h-fit">
-          <h3 class="font-black text-sm text-burgundy-900">➕ إضافة عمارة / كمبوند جديد</h3>
+          <h3 class="font-black text-sm text-burgundy-900">إضافة عمارة / كمبوند جديد</h3>
           <input id="nb-name" type="text" required placeholder="اسم العمارة أو الكمبوند" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
           <input id="nb-addr" type="text" required placeholder="العنوان" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
           <div class="grid grid-cols-2 gap-2">
@@ -131,7 +131,7 @@ export async function renderAdminDashboard(container, state, navigate) {
             invite_code: el.querySelector("#nb-code").value || null,
           }),
         });
-        showToast("تم إنشاء العمارة بنجاح 🏢", "", "success");
+        showToast("تم إنشاء العمارة بنجاح", "", "success");
         load();
       } catch (err) {
         showToast("خطأ", err.message, "error");
@@ -150,7 +150,7 @@ export async function renderAdminDashboard(container, state, navigate) {
           method: "PUT",
           body: JSON.stringify({ plan_code: plan, ...cfg, status: "active" }),
         });
-        showToast("تم تحديث باقة الاشتراك ✅", "", "success");
+        showToast("تم تحديث باقة الاشتراك", "", "success");
         load();
       };
     });
@@ -159,7 +159,7 @@ export async function renderAdminDashboard(container, state, navigate) {
   function renderUsersTab(el, { users }) {
     el.innerHTML = `
       <div class="glass-card rounded-3xl p-5 space-y-3">
-        <h3 class="font-black text-base text-burgundy-900">👥 إدارة المستخدمين والتوثيق والإيقاف</h3>
+        <h3 class="font-black text-base text-burgundy-900">إدارة المستخدمين والتوثيق والإيقاف</h3>
         <div class="space-y-2.5">
           ${users
             .map(
@@ -169,8 +169,8 @@ export async function renderAdminDashboard(container, state, navigate) {
                 <div class="flex items-center gap-2 flex-wrap">
                   <strong class="text-sm text-stone-900">${esc(u.full_name)}</strong>
                   <span class="px-2 py-0.5 rounded-full bg-white border border-cream-300 font-bold">${esc(ROLE_LABELS[u.role] || u.role)}</span>
-                  ${u.is_verified ? `<span class="text-emerald-700 font-bold">✓ موثق</span>` : `<span class="text-amber-700 font-bold">⏳ غير موثق</span>`}
-                  ${u.is_suspended ? `<span class="text-rose-700 font-black">🚫 موقوف</span>` : ""}
+                  ${u.is_verified ? `<span class="text-emerald-700 font-bold">✓ موثق</span>` : `<span class="text-amber-700 font-bold">غير موثق</span>`}
+                  ${u.is_suspended ? `<span class="text-rose-700 font-black">موقوف</span>` : ""}
                 </div>
                 <div class="text-stone-500 mt-0.5">${esc(u.phone)} • ${esc(u.buildings_list || "—")}</div>
               </div>
@@ -220,7 +220,7 @@ export async function renderAdminDashboard(container, state, navigate) {
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4 text-xs">
             <div class="flex items-center justify-between">
-              <h3 class="font-black text-sm text-burgundy-900">🔑 كود دعوة العمارة</h3>
+              <h3 class="font-black text-sm text-burgundy-900">كود دعوة العمارة</h3>
               <button id="rotate-code-btn" class="px-3 py-1.5 rounded-xl bg-gold-200 text-burgundy-900 font-extrabold">توليد كود جديد</button>
             </div>
             <div class="bg-cream-50 border border-cream-300 rounded-2xl p-3 text-center font-mono text-lg font-black text-burgundy-900">${esc(bDetails.invite_code)}</div>
@@ -233,7 +233,7 @@ export async function renderAdminDashboard(container, state, navigate) {
           </div>
 
           <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-3 text-xs">
-            <h3 class="font-black text-sm text-burgundy-900">📋 أعضاء العمارة وطلبات الانضمام</h3>
+            <h3 class="font-black text-sm text-burgundy-900">أعضاء العمارة وطلبات الانضمام</h3>
             <div class="space-y-2 max-h-[360px] overflow-y-auto">
               ${bDirectory
                 .map(
@@ -276,7 +276,7 @@ export async function renderAdminDashboard(container, state, navigate) {
           water_pump_status: el.querySelector("#be-pump").value,
         }),
       });
-      showToast("تم تحديث بيانات العمارة ✅", "", "success");
+      showToast("تم تحديث بيانات العمارة", "", "success");
       load();
     };
     el.querySelectorAll(".mem-act").forEach((b) => {
@@ -304,7 +304,7 @@ export async function renderAdminDashboard(container, state, navigate) {
               ${
                 r.status !== "resolved"
                   ? `<div class="flex gap-2 pt-1">
-                      <button data-rid="${r.id}" data-rst="resolved" class="rep-res px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">تم الحل ✅</button>
+                      <button data-rid="${r.id}" data-rst="resolved" class="rep-res px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">تم الحل</button>
                       <button data-rid="${r.id}" data-rst="dismissed" class="rep-res px-3 py-1.5 rounded-xl bg-stone-200 text-stone-700 font-bold">إغلاق</button>
                     </div>`
                   : `<div class="text-emerald-800 font-bold">الحل: ${esc(r.resolution_note)}</div>`
@@ -313,7 +313,7 @@ export async function renderAdminDashboard(container, state, navigate) {
             )
             .join("")}
         </div>`
-      : emptyState("✅", "لا توجد بلاغات أو نزاعات مفتوحة");
+      : emptyState("", "لا توجد بلاغات أو نزاعات مفتوحة");
 
     el.querySelectorAll(".rep-res").forEach((b) => {
       b.onclick = async () => {
@@ -322,7 +322,7 @@ export async function renderAdminDashboard(container, state, navigate) {
           method: "PATCH",
           body: JSON.stringify({ status: b.dataset.rst, resolution_note: note }),
         });
-        showToast("تم تحديث البلاغ ✅", "", "success");
+        showToast("تم تحديث البلاغ", "", "success");
         load();
       };
     });
@@ -331,7 +331,7 @@ export async function renderAdminDashboard(container, state, navigate) {
   function renderLogsTab(el, { logs }) {
     el.innerHTML = `
       <div class="glass-card rounded-3xl p-5 space-y-2 text-xs">
-        <h3 class="font-black text-sm text-burgundy-900 mb-3">📜 سجل تدقيق العمليات الحساسة</h3>
+        <h3 class="font-black text-sm text-burgundy-900 mb-3">سجل تدقيق العمليات الحساسة</h3>
         ${logs
           .map(
             (l) => `

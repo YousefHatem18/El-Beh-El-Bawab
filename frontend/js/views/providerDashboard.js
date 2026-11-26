@@ -1,5 +1,5 @@
 import { apiFetch } from "../api.js";
-import { emptyState, esc, formatCurrency, formatDateTime, showToast, skeletonCards, statusBadge, urgencyBadge } from "../ui.js";
+import { emptyState, esc, formatCurrency, formatDateTime, iconSvg, showToast, skeletonCards, statusBadge, urgencyBadge } from "../ui.js";
 
 const AVAIL_META = {
   available: { label: "متاح للطلبات الآن", cls: "bg-emerald-500 text-white" },
@@ -24,9 +24,9 @@ export async function renderProviderDashboard(container, state, navigate, refres
       <div class="burgundy-grad text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div class="space-y-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="bg-gold-500 text-burgundy-900 text-xs font-black px-3 py-1 rounded-full">🛎️ بوابة مقدم الخدمة</span>
-            ${user.is_verified ? `<span class="bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-bold px-2.5 py-0.5 rounded-full">✓ حساب موثق</span>` : `<span class="bg-amber-500/20 border border-amber-300/40 text-amber-200 text-xs font-bold px-2.5 py-0.5 rounded-full">⏳ قيد المراجعة</span>`}
-            <span class="text-xs text-gold-200 font-bold">⭐ ${Number(user.profile?.rating_avg || 5).toFixed(1)} (${user.profile?.completed_jobs_count || 0} مهمة مكتملة)</span>
+            <span class="bg-gold-500 text-burgundy-900 text-xs font-black px-3 py-1 rounded-full">بوابة مقدم الخدمة</span>
+            ${user.is_verified ? `<span class="bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-bold px-2.5 py-0.5 rounded-full">✓ حساب موثق</span>` : `<span class="bg-amber-500/20 border border-amber-300/40 text-amber-200 text-xs font-bold px-2.5 py-0.5 rounded-full">قيد المراجعة</span>`}
+            <span class="text-xs text-gold-200 font-bold"><span>★</span> ${Number(user.profile?.rating_avg || 5).toFixed(1)} (${user.profile?.completed_jobs_count || 0} مهمة مكتملة)</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-black">أهلاً يا ${esc(user.full_name)}</h1>
           <p class="text-xs sm:text-sm text-cream-200">استكشف طلبات السكان في العمارات المعتمدة لك، قدّم عروض أسعار تنافسية، وتابع تنفيذ مهامك.</p>
@@ -52,29 +52,29 @@ export async function renderProviderDashboard(container, state, navigate, refres
       <div class="glass-card rounded-3xl p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-cream-200 pb-4">
           <div class="flex gap-2">
-            <button data-ptab="available" class="prov-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-burgundy-700 text-white">🔥 الطلبات المتاحة للعروض</button>
-            <button data-ptab="my_jobs" class="prov-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-cream-100 text-stone-700">🛠️ مهامي المسندة والمكتملة</button>
+            <button data-ptab="available" class="prov-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-burgundy-700 text-white">الطلبات المتاحة للعروض</button>
+            <button data-ptab="my_jobs" class="prov-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-cream-100 text-stone-700">مهامي المسندة والمكتملة</button>
           </div>
           <div class="text-xs text-stone-500 font-bold">يتم ترتيب الطلبات المستعجلة أولاً تلقائياً</div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <select id="pf-building" class="rounded-xl border border-cream-300 px-3 py-2 text-xs font-bold bg-white">
-            <option value="">🏢 كل العمارات المصرح بها (${buildings.length})</option>
+            <option value="">كل العمارات المصرح بها (${buildings.length})</option>
             ${buildings.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}
           </select>
           <select id="pf-category" class="rounded-xl border border-cream-300 px-3 py-2 text-xs font-bold bg-white">
-            <option value="">📦 كل الفئات</option>
-            ${categories.map((c) => `<option value="${esc(c.slug)}">${esc(c.icon)} ${esc(c.name_ar)}</option>`).join("")}
+            <option value="">كل الفئات</option>
+            ${categories.map((c) => `<option value="${esc(c.slug)}">${esc(c.name_ar)}</option>`).join("")}
           </select>
           <select id="pf-urgency" class="rounded-xl border border-cream-300 px-3 py-2 text-xs font-bold bg-white">
-            <option value="">⚡ كل الأولويات</option>
-            <option value="urgent">🔥 مستعجل</option>
-            <option value="scheduled">⏰ بموعد</option>
-            <option value="normal">🟢 عادي</option>
+            <option value="">كل الأولويات</option>
+            <option value="urgent">مستعجل</option>
+            <option value="scheduled">بموعد</option>
+            <option value="normal">عادي</option>
           </select>
           <select id="pf-status" class="rounded-xl border border-cream-300 px-3 py-2 text-xs font-bold bg-white">
-            <option value="">📌 كل الحالات</option>
+            <option value="">كل الحالات</option>
             <option value="published">منشور</option>
             <option value="offers_received">به عروض</option>
             <option value="provider_assigned">تم التعيين</option>
@@ -143,7 +143,7 @@ export async function renderProviderDashboard(container, state, navigate, refres
       </div>
       <div class="glass-card rounded-2xl p-4">
         <div class="text-xs font-bold text-stone-500">مهام مكتملة (${myDone.length})</div>
-        <div class="text-2xl font-black text-emerald-700 mt-1">⭐ ${Number(user.profile?.rating_avg || 5).toFixed(1)}</div>
+        <div class="text-2xl font-black text-emerald-700 mt-1"><span class="text-gold-600">★</span> ${Number(user.profile?.rating_avg || 5).toFixed(1)}</div>
       </div>
     `;
 
@@ -155,7 +155,7 @@ export async function renderProviderDashboard(container, state, navigate, refres
     const listEl = container.querySelector("#prov-requests-list");
     if (!visibleList.length) {
       listEl.innerHTML = emptyState(
-        "📭",
+        "",
         filters.tab === "available" ? "لا توجد طلبات متاحة بهذه الفلاتر" : "لا توجد مهام مسندة لك حالياً",
         "بمجرد نشر السكان لطلبات جديدة في عماراتك المعتمدة ستظهر هنا فوراً."
       );
@@ -168,14 +168,14 @@ export async function renderProviderDashboard(container, state, navigate, refres
       <div class="rounded-2xl border ${r.urgency === "urgent" ? "border-rose-300 bg-rose-50/25" : "border-cream-300 bg-white"} p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <span class="text-2xl">${esc(r.category_icon || "📦")}</span>
+            <span class="w-9 h-9 rounded-xl bg-burgundy-50 text-burgundy-700 flex items-center justify-center">${iconSvg("service", "w-5 h-5")}</span>
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="font-black text-sm sm:text-base text-stone-900">${esc(r.title)}</h3>
                 ${urgencyBadge(r.urgency)}
               </div>
               <div class="text-xs text-stone-500 mt-0.5">
-                🏢 ${esc(r.building_name)} • ${esc(r.apartment_number)} ${r.floor_number != null ? `(الدور ${r.floor_number})` : ""} • ${formatDateTime(r.created_at)}
+                ${esc(r.building_name)} • ${esc(r.apartment_number)} ${r.floor_number != null ? `(الدور ${r.floor_number})` : ""} • ${formatDateTime(r.created_at)}
               </div>
             </div>
           </div>
@@ -193,7 +193,7 @@ export async function renderProviderDashboard(container, state, navigate, refres
           <div class="flex items-center gap-2">
             ${
               ["published", "offers_received"].includes(r.status)
-                ? `<button data-offer-req="${r.id}" class="open-offer-btn px-4 py-2 rounded-xl burgundy-grad text-white font-extrabold hover:opacity-95 transition">💰 تقديم عرض سعر</button>`
+                ? `<button data-offer-req="${r.id}" class="open-offer-btn px-4 py-2 rounded-xl burgundy-grad text-white font-extrabold hover:opacity-95 transition">تقديم عرض سعر</button>`
                 : ""
             }
             <button data-view-req="${r.id}" class="view-req-btn px-4 py-2 rounded-xl bg-cream-200 hover:bg-cream-300 text-stone-900 font-bold transition">التفاصيل والمتابعة</button>
@@ -217,7 +217,7 @@ export async function renderProviderDashboard(container, state, navigate, refres
     modal.innerHTML = `
       <div class="bg-white rounded-3xl max-w-lg w-full p-6 border border-cream-300 shadow-2xl space-y-4">
         <div class="flex items-center justify-between border-b border-cream-200 pb-3">
-          <h3 class="text-lg font-black text-burgundy-900">💰 تقديم عرض سعر للساكن</h3>
+          <h3 class="text-lg font-black text-burgundy-900">تقديم عرض سعر للساكن</h3>
           <button id="close-offer-modal" type="button" class="text-stone-400 hover:text-stone-700 font-bold">✕</button>
         </div>
         <form id="submit-offer-form" class="space-y-3 text-xs sm:text-sm">
@@ -245,7 +245,7 @@ export async function renderProviderDashboard(container, state, navigate, refres
             <label class="block text-xs font-bold text-stone-700 mb-1">ملاحظات أو تفاصيل العرض</label>
             <textarea id="of-notes" rows="2" placeholder="مثال: يشمل فحص المنظم والتأكد من عدم وجود تسريب" class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl burgundy-grad text-white font-extrabold">إرسال العرض للساكن 🚀</button>
+          <button type="submit" class="w-full py-3 rounded-xl burgundy-grad text-white font-extrabold">إرسال العرض للساكن</button>
         </form>
       </div>
     `;
@@ -274,7 +274,7 @@ export async function renderProviderDashboard(container, state, navigate, refres
         });
         modal.classList.add("hidden");
         modal.innerHTML = "";
-        showToast("تم إرسال عرضك بنجاح 🎉", "سيصلك إشعار فور قبول الساكن للعرض.", "success");
+        showToast("تم إرسال عرضك بنجاح", "سيصلك إشعار فور قبول الساكن للعرض.", "success");
         loadData();
       } catch (err) {
         showToast("تعذر إرسال العرض", err.message, "error");

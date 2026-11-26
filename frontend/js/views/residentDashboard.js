@@ -1,5 +1,5 @@
 import { apiFetch } from "../api.js";
-import { emptyState, esc, formatCurrency, formatDateTime, skeletonCards, statusBadge, urgencyBadge } from "../ui.js";
+import { cleanUiText, emptyState, esc, formatCurrency, formatDateTime, iconSvg, skeletonCards, statusBadge, urgencyBadge } from "../ui.js";
 
 export async function renderResidentDashboard(container, state, navigate) {
   const { user, activeBuildingId } = state;
@@ -9,7 +9,7 @@ export async function renderResidentDashboard(container, state, navigate) {
       <div class="burgundy-grad text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-5">
         <div class="space-y-2">
           <div class="inline-flex items-center gap-2 bg-white/10 border border-gold-400/40 px-3 py-1 rounded-full text-xs font-bold text-gold-200">
-            <span>🏠</span>
+            ${iconSvg("home", "w-4 h-4")}
             <span>${esc(user.profile?.apartment_number || "ساكن")} • الدور ${esc(user.profile?.floor_number ?? "-")}</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-black">أهلاً بك يا ${esc(user.full_name)}</h1>
@@ -17,10 +17,10 @@ export async function renderResidentDashboard(container, state, navigate) {
         </div>
         <div class="flex flex-wrap gap-2.5">
           <button data-nav="create-request:ai" class="px-5 py-3 rounded-2xl gold-shimmer text-burgundy-900 font-black text-sm shadow-lg hover:scale-[1.02] transition">
-            🤖 اطلب بالذكاء الاصطناعي
+            اطلب بالذكاء الاصطناعي
           </button>
           <button data-nav="create-request:form" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-sm transition">
-            ➕ طلب خدمة جديد
+            طلب خدمة جديد
           </button>
         </div>
       </div>
@@ -32,7 +32,7 @@ export async function renderResidentDashboard(container, state, navigate) {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-8 space-y-5">
           <div class="flex items-center justify-between">
-            <h2 class="text-lg font-black text-burgundy-900">📋 طلباتي النشطة والسابقة</h2>
+            <h2 class="text-lg font-black text-burgundy-900">طلباتي النشطة والسابقة</h2>
             <div class="flex gap-1.5 text-xs">
               <button data-filter="all" class="res-filter px-3 py-1.5 rounded-xl font-bold bg-burgundy-700 text-white">الكل</button>
               <button data-filter="offers" class="res-filter px-3 py-1.5 rounded-xl font-bold bg-white border border-cream-300 text-stone-700">بها عروض</button>
@@ -47,7 +47,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           <!-- Building Announcements Widget -->
           <div class="glass-card rounded-3xl p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="font-black text-sm text-burgundy-900">📢 إعلانات العمارة</h3>
+              <h3 class="font-black text-sm text-burgundy-900">إعلانات العمارة</h3>
               <button data-nav="building" class="text-xs font-bold text-burgundy-700 hover:underline">عرض الكل</button>
             </div>
             <div id="res-announcements" class="space-y-2.5 text-xs"></div>
@@ -56,7 +56,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           <!-- Favorite Providers -->
           <div class="glass-card rounded-3xl p-5 space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="font-black text-sm text-burgundy-900">⭐ مقدمو الخدمة المفضلون</h3>
+              <h3 class="font-black text-sm text-burgundy-900">مقدمو الخدمة المفضلون</h3>
               <button data-nav="building" class="text-xs font-bold text-burgundy-700 hover:underline">الدليل</button>
             </div>
             <div id="res-fav-providers" class="space-y-2.5 text-xs"></div>
@@ -64,7 +64,7 @@ export async function renderResidentDashboard(container, state, navigate) {
 
           <!-- Recent Notifications -->
           <div class="glass-card rounded-3xl p-5 space-y-3">
-            <h3 class="font-black text-sm text-burgundy-900">🔔 أحدث التنبيهات</h3>
+            <h3 class="font-black text-sm text-burgundy-900">أحدث التنبيهات</h3>
             <div id="res-notifs" class="space-y-2 text-xs"></div>
           </div>
         </div>
@@ -122,10 +122,10 @@ export async function renderResidentDashboard(container, state, navigate) {
       const listEl = container.querySelector("#res-requests-list");
       if (!list.length) {
         listEl.innerHTML = emptyState(
-          "🛎️",
+          "",
           "لا توجد طلبات في هذا التصنيف",
           "ابدأ بطلب خدمة جديدة بالذكاء الاصطناعي أو من النموذج المنظم.",
-          `<button id="empty-create-btn" class="px-5 py-2.5 rounded-xl burgundy-grad text-white text-xs font-extrabold">🤖 جرب المساعد الذكي</button>`
+          `<button id="empty-create-btn" class="px-5 py-2.5 rounded-xl burgundy-grad text-white text-xs font-extrabold">جرب المساعد الذكي</button>`
         );
         const btn = listEl.querySelector("#empty-create-btn");
         if (btn) btn.onclick = () => navigate("create-request:ai");
@@ -138,7 +138,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           <div class="glass-card rounded-2xl p-4 sm:p-5 hover:border-burgundy-400 transition cursor-pointer req-card" data-id="${r.id}">
             <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
               <div class="flex items-center gap-2.5">
-                <span class="text-2xl">${esc(r.category_icon || "📦")}</span>
+                <span class="w-9 h-9 rounded-xl bg-burgundy-50 text-burgundy-700 flex items-center justify-center">${iconSvg("service", "w-5 h-5")}</span>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="font-extrabold text-sm sm:text-base text-stone-900">${esc(r.title)}</h3>
@@ -153,8 +153,8 @@ export async function renderResidentDashboard(container, state, navigate) {
             <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-cream-200 text-xs">
               <div class="flex items-center gap-3">
                 ${r.estimated_budget > 0 ? `<span>الميزانية: <strong>${formatCurrency(r.estimated_budget)}</strong></span>` : ""}
-                <span class="font-bold text-burgundy-700">💼 العروض: ${r.offers_count || 0}</span>
-                ${r.assigned_provider_name ? `<span class="text-emerald-800 font-bold">🛎️ ${esc(r.assigned_provider_name)}</span>` : ""}
+                <span class="font-bold text-burgundy-700">العروض: ${r.offers_count || 0}</span>
+                ${r.assigned_provider_name ? `<span class="text-emerald-800 font-bold">${esc(r.assigned_provider_name)}</span>` : ""}
               </div>
               <span class="text-burgundy-700 font-extrabold">عرض التفاصيل والعروض ←</span>
             </div>
@@ -187,7 +187,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           .map(
             (a) => `
           <div class="p-3 rounded-2xl border ${a.is_pinned ? "bg-gold-100/50 border-gold-300" : "bg-cream-50 border-cream-200"}">
-            <div class="font-extrabold text-burgundy-900">${a.is_pinned ? "📌 " : ""}${esc(a.title)}</div>
+            <div class="font-extrabold text-burgundy-900">${a.is_pinned ? '<span class="text-gold-700" aria-label="مثبت">◆</span> ' : ""}${esc(a.title)}</div>
             <p class="text-stone-600 mt-1 line-clamp-2">${esc(a.content)}</p>
           </div>`
           )
@@ -206,7 +206,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream-50 border border-cream-200">
             <div>
               <div class="font-extrabold text-stone-900">${esc(p.full_name)} ${p.is_verified ? "✓" : ""}</div>
-              <div class="text-[11px] text-stone-500">⭐ ${Number(p.rating_avg || 5).toFixed(1)} • ${p.completed_jobs_count || 0} خدمة</div>
+              <div class="text-[11px] text-stone-500"><span class="text-gold-600">★</span> ${Number(p.rating_avg || 5).toFixed(1)} • ${p.completed_jobs_count || 0} خدمة</div>
             </div>
             <button data-provider="${p.id}" class="view-prov-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-burgundy-50 text-burgundy-800 hover:bg-burgundy-100">الملف</button>
           </div>`
@@ -224,13 +224,13 @@ export async function renderResidentDashboard(container, state, navigate) {
           .map(
             (n) => `
           <div class="p-2.5 rounded-xl border ${n.is_read ? "bg-white border-cream-200" : "bg-burgundy-50 border-burgundy-200"}">
-            <div class="font-bold text-burgundy-900">${esc(n.title)}</div>
-            <div class="text-stone-600 mt-0.5">${esc(n.body)}</div>
+            <div class="font-bold text-burgundy-900">${esc(cleanUiText(n.title))}</div>
+            <div class="text-stone-600 mt-0.5">${esc(cleanUiText(n.body))}</div>
           </div>`
           )
           .join("")
       : `<div class="text-stone-400">لا توجد تنبيهات جديدة</div>`;
   } catch (err) {
-    container.querySelector("#res-requests-list").innerHTML = emptyState("⚠️", "تعذر تحميل البيانات", err.message);
+    container.querySelector("#res-requests-list").innerHTML = emptyState("", "تعذر تحميل البيانات", err.message);
   }
 }

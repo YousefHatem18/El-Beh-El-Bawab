@@ -56,6 +56,7 @@ def process_ai_assistant_turn(
             webhook_url,
             json=payload,
             headers=headers,
+            auth=("N8N_ASSISTANT_API_KEY", api_key) if api_key else None,
             timeout=float(os.getenv("N8N_ASSISTANT_TIMEOUT", "30")),
         )
         response.raise_for_status()
