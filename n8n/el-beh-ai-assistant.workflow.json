@@ -1,0 +1,101 @@
+{
+  "name": "El-Beh El-Bawab AI Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "el-beh-ai-assistant",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-520, 0],
+      "id": "webhook-entry",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nconst expectedKey = $env.N8N_ASSISTANT_API_KEY || '';\nif (expectedKey) {\n  const headers = $json.headers || {};\n  const receivedKey = headers['x-n8n-assistant-key'] || headers['X-N8N-Assistant-Key'];\n  if (receivedKey !== expectedKey) throw new Error('Unauthorized n8n assistant request');\n}\nconst message = String(body.message || '').trim();\nif (!message) throw new Error('message is required');\nconst history = Array.isArray(body.history) ? body.history.slice(-14) : [];\nconst draft = body.current_draft && typeof body.current_draft === 'object' ? body.current_draft : {};\nconst requestedLanguage = body.requested_language || 'auto';\nconst systemPrompt = `You are the Egyptian Arabic and English assistant for El-Beh El-Bawab, a residential service marketplace.\n\nBehaviors:\n1. If the message is casual conversation or asks a general question, answer naturally and briefly. Set ready_for_confirmation=false, category_slug=other, missing_fields=[], dynamic_fields={}, and do not invent an order.\n2. If the user starts describing a service request, identify exactly one category: groceries, pharmacy, gas_cylinder, plumbing, electrical, cleaning, car_wash, luggage_moving, packages, errands, or other.\n3. Extract only facts explicitly stated in the conversation. Never invent names, brands, quantities, locations, times, urgency, budgets, or missing details.\n4. Merge all facts with current_draft. Ask only for necessary missing details, one to three questions at a time.\n5. Once enough details exist, set ready_for_confirmation=true and present a clear preview asking for explicit confirmation. Publishing is handled only by the application after the resident confirms.\n\nCategory field rules:\n- gas_cylinder: service_mode, has_existing_cylinder, need_regulator_check, preferred_datetime\n- groceries: products_list, preferred_brands, allow_substitutions, preferred_datetime\n- pharmacy: medicine_names, has_prescription\n- plumbing: issue_location, leak_severity\n- electrical: electrical_issue, power_off_needed\n- car_wash: car_model_color, plate_or_spot, wash_type\n- cleaning: cleaning_scope, supplies_available\n- luggage_moving: items_count, direction\n- packages: courier_company, handling_action\n- errands: destination\n- other: no fixed fields\n\nReturn ONLY valid JSON with this exact shape:\n{\"language\":\"ar\"|\"en\",\"category_slug\":\"groceries|pharmacy|gas_cylinder|plumbing|electrical|cleaning|car_wash|luggage_moving|packages|errands|other\",\"title\":\"string\",\"description\":\"string\",\"urgency\":\"normal|urgent|scheduled\",\"preferred_datetime\":null|\"string\",\"estimated_budget\":0,\"payment_method\":\"cash|instapay|wallet\",\"instructions\":\"string\",\"dynamic_fields\":{},\"missing_fields\":[\"string\"],\"ready_for_confirmation\":false,\"reply\":\"string\"}`;\nconst messages = [{ role: 'system', content: systemPrompt }];\nif (Object.keys(draft).length) messages.push({ role: 'system', content: 'Current extracted draft: ' + JSON.stringify(draft) });\nfor (const item of history) {\n  if (item && (item.role === 'user' || item.role === 'assistant') && item.content) messages.push({ role: item.role, content: item.content });\n}\nmessages.push({ role: 'user', content: message });\nreturn [{ json: { model: $env.GROQ_MODEL || 'llama-3.3-70b-versatile', messages, temperature: 0.2, max_tokens: 1200, response_format: { type: 'json_object' } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-280, 0],
+      "id": "prepare-request",
+      "name": "Prepare Groq Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.GROQ_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-40, 0],
+      "id": "groq-request",
+      "name": "Call Groq",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const validCategories = new Set(['groceries','pharmacy','gas_cylinder','plumbing','electrical','cleaning','car_wash','luggage_moving','packages','errands','other']);\nlet parsed = null;\ntry {\n  const content = $json.choices?.[0]?.message?.content || '';\n  const cleaned = content.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '').trim();\n  parsed = JSON.parse(cleaned);\n} catch (error) {}\nif (!parsed || typeof parsed !== 'object') {\n  return [{ json: {\n    language: 'ar', category_slug: 'other', title: 'طلب خدمة جديد', description: '', urgency: 'normal',\n    preferred_datetime: null, estimated_budget: 0, payment_method: 'cash', instructions: '', dynamic_fields: {},\n    missing_fields: [], ready_for_confirmation: false,\n    reply: 'مفيش مشكلة، اكتبلي إيه اللي محتاجه وإنا نجهز لك الطلب بالتفصيل.', provider: 'n8n:fallback'\n  } }];\n}\nconst category = validCategories.has(parsed.category_slug) ? parsed.category_slug : 'other';\nconst urgency = ['normal','urgent','scheduled'].includes(parsed.urgency) ? parsed.urgency : 'normal';\nconst payment = ['cash','instapay','wallet'].includes(parsed.payment_method) ? parsed.payment_method : 'cash';\nconst language = parsed.language === 'en' ? 'en' : 'ar';\nreturn [{ json: {\n  language, category_slug: category, title: String(parsed.title || 'طلب خدمة جديد'),\n  description: String(parsed.description || ''), urgency, preferred_datetime: parsed.preferred_datetime || null,\n  estimated_budget: Number.isFinite(Number(parsed.estimated_budget)) ? Math.max(0, Number(parsed.estimated_budget)) : 0,\n  payment_method: payment, instructions: String(parsed.instructions || ''),\n  dynamic_fields: parsed.dynamic_fields && typeof parsed.dynamic_fields === 'object' ? parsed.dynamic_fields : {},\n  missing_fields: Array.isArray(parsed.missing_fields) ? parsed.missing_fields.map(String) : [],\n  ready_for_confirmation: Boolean(parsed.ready_for_confirmation),\n  reply: String(parsed.reply || 'تم استلام رسالتك.'), provider: 'n8n:groq'\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [200, 0],
+      "id": "normalize-result",
+      "name": "Normalize AI Result"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [440, 0],
+      "id": "webhook-response",
+      "name": "Respond"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [[{"node": "Prepare Groq Request", "type": "main", "index": 0}]]
+    },
+    "Prepare Groq Request": {
+      "main": [[{"node": "Call Groq", "type": "main", "index": 0}]]
+    },
+    "Call Groq": {
+      "main": [[{"node": "Normalize AI Result", "type": "main", "index": 0}]]
+    },
+    "Normalize AI Result": {
+      "main": [[{"node": "Respond", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {"executionOrder": "v1"},
+  "versionId": "el-beh-bawab-n8n-ai-v1",
+  "meta": {"templateCredsSetupCompleted": true},
+  "tags": []
+}
