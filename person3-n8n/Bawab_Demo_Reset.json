@@ -53,7 +53,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const now = Date.now(); const H = 3600000;\nconst rows = [[\"T1793876965001\", \"R-101\", \"تسريب مية في الحمام\", \"plumbing\", \"medium\", \"done\", 672], [\"T1793876965002\", \"R-102\", \"النور بيقطع في الشقة كل شوية\", \"electricity\", \"low\", \"done\", 648], [\"T1793876965003\", \"R-103\", \"الأسانسير واقف خالص\", \"elevator\", \"urgent\", \"done\", 600], [\"T1793876965004\", \"R-104\", \"السلم محتاج تنضيف\", \"cleaning\", \"low\", \"done\", 552], [\"T1793876965005\", \"R-105\", \"مية سخنة مفيش في المطبخ\", \"plumbing\", \"medium\", \"done\", 504], [\"T1793876965006\", \"R-106\", \"ريحة غاز في المدخل\", \"other\", \"urgent\", \"done\", 456], [\"T1793876965007\", \"R-107\", \"كابل مكشوف في السلم خطر\", \"electricity\", \"urgent\", \"in_progress\", 408], [\"T1793876965008\", \"R-108\", \"الأسانسير بيعمل صوت غريب\", \"elevator\", \"medium\", \"in_progress\", 360], [\"T1793876965009\", \"R-109\", \"زبالة متراكمة عند الباب\", \"cleaning\", \"medium\", \"done\", 312], [\"T1793876965010\", \"R-110\", \"المواسير بتصوّت بالليل\", \"plumbing\", \"urgent\", \"in_progress\", 264], [\"T1793876965011\", \"R-111\", \"باب الأسانسير بيقفل بصعوبة\", \"elevator\", \"medium\", \"open\", 216], [\"T1793876965012\", \"R-112\", \"جرس الباب مش شغال\", \"other\", \"low\", \"open\", 192], [\"T1793876965013\", \"R-113\", \"عداد الكهربا بيفصل\", \"electricity\", \"medium\", \"open\", 144], [\"T1793876965014\", \"R-114\", \"زرار الأسانسير بايظ في الدور التاني\", \"elevator\", \"low\", \"open\", 96], [\"T1793876965015\", \"R-115\", \"الحوض مسدود والمية طالعة\", \"plumbing\", \"urgent\", \"open\", 24]];\nreturn rows.map(r => ({ json: { ticket_id: r[0], resident_id: r[1], description: r[2], category: r[3], priority: r[4], status: r[5], created_at: new Date(now - r[6]*H).toISOString() } }));"
+        "jsCode": "const now = Date.now(); const H = 3600000;\nconst rows = [[\"T1793876965001\", \"R-101\", \"تسريب مية في الحمام\", \"plumbing\", \"medium\", \"done\", 672, 20], [\"T1793876965002\", \"R-102\", \"النور بيقطع في الشقة كل شوية\", \"electricity\", \"low\", \"done\", 648, 30], [\"T1793876965003\", \"R-103\", \"الأسانسير واقف خالص\", \"elevator\", \"urgent\", \"done\", 600, 12], [\"T1793876965004\", \"R-104\", \"السلم محتاج تنضيف\", \"cleaning\", \"low\", \"done\", 552, 48], [\"T1793876965005\", \"R-105\", \"مية سخنة مفيش في المطبخ\", \"plumbing\", \"medium\", \"done\", 504, 26], [\"T1793876965006\", \"R-106\", \"ريحة غاز في المدخل\", \"other\", \"urgent\", \"done\", 456, 8], [\"T1793876965007\", \"R-107\", \"كابل مكشوف في السلم خطر\", \"electricity\", \"urgent\", \"in_progress\", 408], [\"T1793876965008\", \"R-108\", \"الأسانسير بيعمل صوت غريب\", \"elevator\", \"medium\", \"in_progress\", 360], [\"T1793876965009\", \"R-109\", \"زبالة متراكمة عند الباب\", \"cleaning\", \"medium\", \"done\", 312, 36], [\"T1793876965010\", \"R-110\", \"المواسير بتصوّت بالليل\", \"plumbing\", \"urgent\", \"in_progress\", 264], [\"T1793876965011\", \"R-111\", \"باب الأسانسير بيقفل بصعوبة\", \"elevator\", \"medium\", \"open\", 216], [\"T1793876965012\", \"R-112\", \"جرس الباب مش شغال\", \"other\", \"low\", \"open\", 192], [\"T1793876965013\", \"R-113\", \"عداد الكهربا بيفصل\", \"electricity\", \"medium\", \"open\", 144], [\"T1793876965014\", \"R-114\", \"زرار الأسانسير بايظ في الدور التاني\", \"elevator\", \"low\", \"open\", 96], [\"T1793876965015\", \"R-115\", \"الحوض مسدود والمية طالعة\", \"plumbing\", \"urgent\", \"open\", 24]];\nreturn rows.map(r => ({ json: { ticket_id: r[0], resident_id: r[1], description: r[2], category: r[3], priority: r[4], status: r[5], created_at: new Date(now - r[6]*H).toISOString(), updated_at: r[7] !== undefined ? new Date(now - (r[6]-r[7])*H).toISOString() : '', escalated: 'no' } }));"
       }
     },
     {
@@ -87,7 +87,9 @@
             "category": "={{ $json.category }}",
             "priority": "={{ $json.priority }}",
             "status": "={{ $json.status }}",
-            "created_at": "={{ $json.created_at }}"
+            "created_at": "={{ $json.created_at }}",
+            "updated_at": "={{ $json.updated_at }}",
+            "escalated": "={{ $json.escalated }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -148,6 +150,24 @@
             {
               "id": "created_at",
               "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated",
+              "displayName": "escalated",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -430,6 +450,64 @@
           "name": "Bawab Google Sheets"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "title": "notifications",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        240
+      ],
+      "name": "Create Notifications Tab",
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "notifications",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        240
+      ],
+      "name": "Clear Notifications",
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -526,6 +604,22 @@
         [
           {
             "node": "Write Ratings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Ratings": {
+      "main": [
+        [
+          {
+            "node": "Create Notifications Tab",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clear Notifications",
             "type": "main",
             "index": 0
           }
