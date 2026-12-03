@@ -35,7 +35,7 @@
         144
       ],
       "parameters": {
-        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst description = String(body.description || '').trim();\nif (!resident_id || resident_id.length > 50) {\n  return [{ json: { ok: false, message: 'resident_id is required (max 50 chars)', data: null } }];\n}\nif (description.length < 5 || description.length > 500) {\n  return [{ json: { ok: false, message: 'description must be between 5 and 500 characters', data: null } }];\n}\nreturn [{ json: { ok: true, resident_id, description } }];"
+        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst description = String(body.description || '').trim();\nif (!resident_id || resident_id.length > 50) {\n  return [{ json: { ok: false, message: 'resident_id is required (max 50 chars)', data: null } }];\n}\nif (description.length < 5 || description.length > 500) {\n  return [{ json: { ok: false, message: 'description must be between 5 and 500 characters', data: null } }];\n}\nconst image_url = String(body.image_url || '').trim();\nconst image_base64 = String(body.image_base64 || '').trim();\nconst image_mime = String(body.image_mime || '').trim();\nif (image_url) {\n  if (!/^https?:\\/\\//i.test(image_url) || image_url.length > 2000) {\n    return [{ json: { ok: false, message: 'image_url must be a valid http(s) URL (max 2000 chars)', data: null } }];\n  }\n}\nif (image_base64) {\n  const b = image_base64.replace(/^data:[^;]*;base64,/, '').replace(/\\s+/g, '');\n  if (!/^[A-Za-z0-9+/=]+$/.test(b)) {\n    return [{ json: { ok: false, message: 'image_base64 is not valid base64', data: null } }];\n  }\n  if (b.length > 7000000) {\n    return [{ json: { ok: false, message: 'image is too large (max about 5MB)', data: null } }];\n  }\n}\nif (image_mime && !['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(image_mime)) {\n  return [{ json: { ok: false, message: 'image_mime must be image/jpeg, image/png, image/webp, image/heic or image/heif', data: null } }];\n}\nreturn [{ json: { ok: true, resident_id, description, image_url, image_base64, image_mime } }];"
       }
     },
     {
@@ -385,6 +385,171 @@
         },
         "options": {}
       }
+    },
+    {
+      "id": "0a0a8f21-8a64-4752-8826-d7947a737cbc",
+      "name": "Has Image?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c8ae91d8-cc9e-46ed-bc70-51e11afc8bb0",
+              "leftValue": "={{ $json.image_url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "55d39daa-63f4-4537-8504-5bf4358c960f",
+              "leftValue": "={{ $json.image_base64 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6f4b2094-2771-409d-9b7a-6208f1e666cc",
+      "name": "Prepare Image",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const pass = $input.first().json;\nconst helpers = (typeof $helpers !== 'undefined') ? $helpers : this.helpers;\nconst b64raw = String(pass.image_base64 || '').trim();\nif (b64raw) {\n  let b64 = b64raw;\n  let mime = String(pass.image_mime || '').trim();\n  const m = b64raw.match(/^data:([a-zA-Z0-9/+.-]+);base64,([\\s\\S]*)$/);\n  if (m) { mime = m[1]; b64 = m[2]; }\n  if (!mime) mime = 'image/jpeg';\n  b64 = b64.replace(/\\s+/g, '');\n  const buf = Buffer.from(b64, 'base64');\n  const ext = mime.includes('png') ? 'png' : (mime.includes('webp') ? 'webp' : 'jpg');\n  const bin = await helpers.prepareBinaryData(buf, 'photo.' + ext, mime);\n  return [{ json: { useBinary: true }, binary: { photo: bin } }];\n}\nreturn [{ json: { useBinary: false, image_url: String(pass.image_url || '').trim() } }];"
+      }
+    },
+    {
+      "id": "679be20e-7b82-4f29-9667-74c909223f47",
+      "name": "From URL?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2cc14006-2354-4e14-983d-3cef4ae7b561",
+              "leftValue": "={{ $json.useBinary }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "db8ad3ea-c9bc-4751-8bac-c982144c4353",
+      "name": "Classify With Photo (File)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2280,
+        240
+      ],
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-flash-lite-latest",
+          "mode": "list",
+          "cachedResultName": "Gemini Flash Lite"
+        },
+        "text": "=You are a maintenance-ticket classifier for a residential building app. The tenant report below may be in Egyptian Arabic or English, and a photo from the tenant is attached. Use both the report and the photo.\n\nReply with ONLY a JSON object, no markdown, no explanation:\n{\"category\":\"...\",\"priority\":\"...\"}\n\ncategory must be exactly one of: electricity, plumbing, elevator, cleaning, other\npriority must be exactly one of: urgent, medium, low\nurgent = safety risk or complete outage; medium = problem affecting daily life; low = minor or cosmetic.\n\nTenant report: {{ $('Check Input').first().json.description }}",
+        "simplify": true,
+        "options": {},
+        "inputType": "binary",
+        "binaryPropertyName": "photo"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "VxNQhtGTbiT3pwy4",
+          "name": "Bawab Gemini API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "069bc912-b451-4d84-9fd9-b3d4b26b2233",
+      "name": "Classify With Photo (URL)",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2280,
+        460
+      ],
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-flash-lite-latest",
+          "mode": "list",
+          "cachedResultName": "Gemini Flash Lite"
+        },
+        "text": "=You are a maintenance-ticket classifier for a residential building app. The tenant report below may be in Egyptian Arabic or English, and a photo from the tenant is attached. Use both the report and the photo.\n\nReply with ONLY a JSON object, no markdown, no explanation:\n{\"category\":\"...\",\"priority\":\"...\"}\n\ncategory must be exactly one of: electricity, plumbing, elevator, cleaning, other\npriority must be exactly one of: urgent, medium, low\nurgent = safety risk or complete outage; medium = problem affecting daily life; low = minor or cosmetic.\n\nTenant report: {{ $('Check Input').first().json.description }}",
+        "simplify": true,
+        "options": {},
+        "inputType": "url",
+        "imageUrls": "={{ $json.image_url }}"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "VxNQhtGTbiT3pwy4",
+          "name": "Bawab Gemini API"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b7fdd907-276b-41ac-afc8-8dfb9cf4e47b",
+      "name": "Read Photo Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nlet text = '';\ntry {\n  text = (item.content && item.content.parts && item.content.parts[0] && item.content.parts[0].text)\n    || (item.candidates && item.candidates[0] && item.candidates[0].content\n        && item.candidates[0].content.parts && item.candidates[0].content.parts[0]\n        && item.candidates[0].content.parts[0].text)\n    || item.text || '';\n} catch (e) { text = ''; }\nreturn [{ json: { text } }];"
+      }
     }
   ],
   "connections": {
@@ -548,7 +713,101 @@
         ],
         [
           {
+            "node": "Has Image?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Image?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Classify Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Image": {
+      "main": [
+        [
+          {
+            "node": "From URL?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From URL?": {
+      "main": [
+        [
+          {
+            "node": "Classify With Photo (File)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify With Photo (URL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify With Photo (File)": {
+      "main": [
+        [
+          {
+            "node": "Read Photo Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify With Photo (URL)": {
+      "main": [
+        [
+          {
+            "node": "Read Photo Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Photo Reply": {
+      "main": [
+        [
+          {
+            "node": "Build Ticket",
             "type": "main",
             "index": 0
           }
