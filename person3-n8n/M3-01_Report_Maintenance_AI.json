@@ -1,0 +1,355 @@
+{
+  "name": "Bawab M3-01 - Report Maintenance Issue",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bawab/maintenance/report",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "aa8d3195-40a3-4914-8ed7-55420b8cf19f",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst description = String(body.description || '').trim();\nif (!resident_id || !description) {\n  return [{ json: { ok: false, message: 'resident_id and description are required', data: null } }];\n}\nreturn [{ json: { ok: true, resident_id, description } }];"
+      },
+      "id": "018a616d-ba55-4c02-9549-75c205b6e424",
+      "name": "Check Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9b23dcbb-5dc5-4d07-bc6d-93a65af992d3",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "f843f2e7-f15e-470c-9221-6ff5fb7adb6f",
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a maintenance-ticket classifier for a residential building app. The tenant report below may be in Egyptian Arabic or English.\n\nReply with ONLY a JSON object, no markdown, no explanation:\n{\"category\":\"...\",\"priority\":\"...\"}\n\ncategory must be exactly one of: electricity, plumbing, elevator, cleaning, other\npriority must be exactly one of: urgent, medium, low\nurgent = safety risk or complete outage; medium = problem affecting daily life; low = minor or cosmetic.\n\nTenant report: {{ $json.description }}"
+      },
+      "id": "4d46e6b2-cdfa-4f8e-b1e5-7bfef5b2c1f3",
+      "name": "Classify Issue",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        720,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite"
+      },
+      "id": "1877b767-2d41-45b0-9c4d-6fb5f558b45f",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        720,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst raw = String(item.text || item.output || '');\nconst jsonMatch = raw.match(/\\{[\\s\\S]*\\}/);\nlet parsed = {};\ntry { parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {}; } catch (e) { parsed = {}; }\nconst CATEGORIES = ['electricity', 'plumbing', 'elevator', 'cleaning', 'other'];\nconst PRIORITIES = ['urgent', 'medium', 'low'];\nlet category = String(parsed.category || '').toLowerCase().trim();\nlet priority = String(parsed.priority || '').toLowerCase().trim();\nif (!CATEGORIES.includes(category)) category = 'other';\nif (!PRIORITIES.includes(priority)) priority = 'medium';\nconst input = $('Check Input').first().json;\nreturn [{ json: { ok: true, ticket_id: 'T' + Date.now(), resident_id: input.resident_id,\n  description: input.description, category, priority, status: 'open',\n  created_at: new Date().toISOString() } }];"
+      },
+      "id": "41c02838-2943-43e7-b1f9-b6dd3d4e97b7",
+      "name": "Build Ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheetWithinDocument",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "maintenance",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "resident_id": "={{ $json.resident_id }}",
+            "description": "={{ $json.description }}",
+            "category": "={{ $json.category }}",
+            "priority": "={{ $json.priority }}",
+            "status": "={{ $json.status }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resident_id",
+              "displayName": "resident_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3f7c01e1-c110-4049-a0ea-b3522422f494",
+      "name": "Save Ticket",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $('Build Ticket').first().json;\nreturn [{ json: { ok: true, message: 'Done',\n  data: { ticket_id: row.ticket_id, category: row.category, priority: row.priority } } }];"
+      },
+      "id": "cb3b49cc-ff2e-4e79-84ba-26213410d7f7",
+      "name": "Format Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "81898212-0a32-4240-b375-58d8b4e05319",
+      "name": "Reply OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "39c0c9ae-0a00-439e-8fb8-f9e0dd092bd0",
+      "name": "Reply Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Input": {
+      "main": [
+        [
+          {
+            "node": "Input OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input OK?": {
+      "main": [
+        [
+          {
+            "node": "Classify Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Issue": {
+      "main": [
+        [
+          {
+            "node": "Build Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Ticket": {
+      "main": [
+        [
+          {
+            "node": "Save Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket": {
+      "main": [
+        [
+          {
+            "node": "Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Reply": {
+      "main": [
+        [
+          {
+            "node": "Reply OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Issue",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {}
+}
