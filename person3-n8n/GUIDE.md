@@ -6,15 +6,18 @@
 
 | الملف | الـ endpoint | بيعمل إيه |
 |---|---|---|
-| M3-01_Report_Maintenance_AI.json | POST /bawab/maintenance/report | بلاغ صيانة، Gemini بيحدد category و priority |
+| M3-01_Report_Maintenance_AI.json | POST /bawab/maintenance/report | بلاغ صيانة، Gemini بيحدد category و priority. يقبل صورة اختيارية (`image_url` أو `image_base64`) وGemini Vision بيصنف من النص + الصورة |
 | M3-02_List_Tickets.json | GET /bawab/maintenance | التذاكر، وممكن `?resident_id=` |
-| M3-03_Update_Ticket_Status.json | POST /bawab/maintenance/status | تغيير حالة تذكرة |
+| M3-03_Update_Ticket_Status.json | POST /bawab/maintenance/status | تغيير حالة تذكرة (ويكتب updated_at وقت التغيير، ويبعت إشعار للساكن في تاب notifications) |
+| M3-04_Maintenance_Analytics.json | GET /bawab/maintenance/analytics | تحليلات حقيقية من الشيت: إجمالي وحالات التذاكر، نسبة الحل، متوسط وقت الحل بالساعات لكل نوع، تذاكر كل أسبوع (آخر 8 أسابيع)، ترند رضا السكان من التقييمات، وأكتر الأنواع |
 | M7-01_Create_Announcement.json | POST /bawab/announcements/create | إعلان جديد |
 | M7-02_List_Announcements.json | GET /bawab/announcements | الإعلانات، الأحدث الأول |
 | M7-03_Submit_Rating.json | POST /bawab/ratings | تقييم (target: doorman أو service، stars من 1 لـ 5) |
 | M7-04_Ratings_Summary.json | GET /bawab/ratings/summary | المتوسط لكل target وآخر 5 تعليقات |
 | Bawab_Error_Handler.json | - (Error Trigger) | بيلوج أي خطأ غير متوقع من الـ 7 workflows |
-| Bawab_Demo_Reset.json | - (Manual) | بيمسح الـ 3 تابات ويرجّع بيانات تجريبية جديدة (للديمو) |
+| M3-06_List_Notifications.json | GET /bawab/notifications | إشعارات الساكن، الأحدث الأول + عدد غير المقروء، وممكن `?resident_id=` |
+| M3-05_Escalate_Old_Tickets.json | - (Schedule: كل ساعة) | بيلاقي التذاكر open اللي عدّى عليها 48 ساعة، بيعلّمها escalated في الشيت، ويبعت إشعار واحد للاتحاد في تاب notifications. idempotent: اللي اتعلّم escalated مش بيتبعت تاني |
+| Bawab_Demo_Reset.json | - (Manual) | بيمسح التابات ويرجّع بيانات تجريبية جديدة (للديمو)، وبيعمل تاب notifications لو مش موجود |
 
 الـ base: `https://YOUR-N8N-HOST/webhook`. ده placeholder، غيّره بعنوان n8n بتاعك (لو ngrok، العنوان بيتغير مع كل restart).
 
@@ -23,21 +26,26 @@
 
 | المسار | المطلوب | القيم المسموحة |
 |---|---|---|
-| M3-01 | `resident_id`, `description` | resident_id حد أقصى 50 حرف، description من 5 لـ 500 حرف |
+| M3-01 | `resident_id`, `description` | resident_id حد أقصى 50 حرف، description من 5 لـ 500 حرف. اختياري: `image_url` (لازم http/https، حد أقصى 2000 حرف) أو `image_base64` (عادي أو data URI، حد أقصى ~5MB) مع `image_mime` (image/jpeg ولا image/png ولا image/webp ولا image/heic ولا image/heif، الافتراضي image/jpeg) |
 | M3-03 | `ticket_id`, `status` | ticket_id حد أقصى 50 حرف، status: open / in_progress / done |
 | M7-01 | `title`, `body` | title من 3 لـ 120 حرف، body من 3 لـ 1000 حرف |
 | M7-03 | `resident_id`, `target`, `stars` | resident_id حد أقصى 50 حرف، target: doorman / service، stars: عدد صحيح من 1 لـ 5، comment حد أقصى 500 حرف |
-| M3-02, M7-02, M7-04 | مفيش | — |
+| M3-02, M7-02, M7-04, M3-04, M3-06 | مفيش | — |
 
 أي مدخل ناقص أو بره القيم دي بيرجع `ok: false` برسالة توضح إيه الغلط، ومفيش صف بيتكتب في الشيت.
+
+## CI
+
+في `.github/workflows/person3-tests.yml` GitHub Action بيشتغل بس لما حاجة تتغير جوه `person3-n8n/**` (مش هيشتغل لشغل حد تاني). بيرفع Newman ويشغّل الـ Postman collection على stub محلي (`mock-server.mjs`) بيرد بنفس شكل `{ok, message, data}` ونفس الـ validation والـ 403 — لو أي test وقع، الـ job بيفشل. ده بيغطي شكل الردود والـ auth والـ validation، ومش بيغطي n8n الحقيقي ولا Gemini ولا كتابة الشيت.
 
 ## التركيب
 
 1. Workflows > Import from file لكل ملف JSON.
-2. Credential لـ Google Sheets، واختار شيت BawabDB في كل نود Sheets (التابات: maintenance, announcements, ratings). لازم الشيت يكون متشارك معاك Editor.
-3. Credential اسمه Google PaLM API بمفتاح Gemini، واختاره في نود Gemini جوه M3-01.
+2. Credential لـ Google Sheets، واختار شيت BawabDB في كل نود Sheets (التابات: maintenance, announcements, ratings؛ وتاب notifications بيتعمل لوحده أول مرة تشغّل Bawab Demo Reset). لازم الشيت يكون متشارك معاك Editor.
+3. Credential اسمه Google PaLM API بمفتاح Gemini، واختاره في نود Gemini جوه M3-01 وفي النودين الجداد "Classify With Photo (URL)" و"Classify With Photo (File)" (تلقائي بيتختار لو هو الـ credential الوحيد من نوعه).
 4. اعمل Credential نوعه Header Auth اسمه "Bawab Webhook Auth": الاسم `X-Bawab-Key` والقيمة هي مفتاح الـ webhook السري. المفتاح ده بيتخزن في n8n credentials بس، ومش موجود في أي ملف. اختار الـ credential ده في كل نود Webhook.
-5. في كل workflow من الـ 7: Settings > Error workflow = "Bawab Error Handler".
+5. في كل workflow من الـ 7: Settings > Error workflow = "Bawab Error Handler". M3-04 وM3-05 كمان نفس الإعداد.
+6. M3-05 لازم يتفعل (Active) عشان الجدولة تشتغل كل ساعة.
 6. فعّل الـ workflows (Active).
 
 ## الأمان
@@ -53,6 +61,7 @@
 افتح `bawab-person3-test.html`، وتأكد إن BASE_URL مظبوط وإنك لزقت المفتاح في `BAWAB_KEY`، وجرب الأزرار. المفروض كل رد يرجع `"ok": true` والصفوف تظهر في الشيت.
 
 - بلاغ بالعامية: يتصنف ويتسجل بحالة open.
+- بلاغ معاه صورة: ابعت `image_url` لصورة واضحة (مثلاً تسريب) مع وصف عام، المفروض التصنيف يتأثر بالصورة (مثلاً plumbing) — ولو مفيش صورة أو Gemini وقع، السلوك زي ما هو بالظبط من غير صورة.
 - لو Gemini رد بحاجة غلط، البلاغ بيتسجل `other` / `medium` وماوقعش.
 - M3-03 لو الـ ticket_id مش موجود بيرجع `ok: false` ورسالة `Ticket not found`.
 - طلب من غير `X-Bawab-Key` أو بمفتاح غلط: 403.
