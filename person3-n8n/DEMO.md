@@ -1,6 +1,6 @@
 # Person 3 demo script — الصيانة والإعلانات والتقييمات
 
-~7 دقايق. قبل ما تبدأ: الـ 9 workflows Active، المفتاح ملزوق في `BAWAB_KEY` في الصفحتين، و`BASE_URL` مظبوط، وشغّلت Bawab Demo Reset عشان الداتا ترجع نضيفة.
+~7 دقايق. قبل ما تبدأ: الـ 11 workflows Active (الـ 9 + M3-07 وM3-08)، متغيري البيئة `BAWAB_SERVICE_KEY` و`BAWAB_JWT_SECRET` مضافين في n8n ومتعمله restart، الـ SMTP credential متوصل بـ M3-07، المفتاح ملزوق في `bawab-person3-test.html` وPostman، و`BASE_URL` مظبوط، وشغّلت Bawab Demo Reset عشان الداتا ترجع نضيفة. افتح الصفحة وسجّل دخولك بـ R-101: هيوصلك كود على الإيميل، اكتبه وادخل.
 
 ---
 
@@ -94,7 +94,7 @@
 
 افتح Postman، collection "Bawab Person 3"
 
-- شغّل **NEG - no key**: امسح هيدر `X-Bawab-Key` → **403** من غير ما الـ workflow يشتغل أصلاً
+- شغّل **NEG - no key**: امسح هيدر `X-Bawab-Key` → **403** برسالة Unauthorized (الفحص بقى جوه الـ workflow نفسه، فبيغطي المفتاح والتوكن مع بعض)
 - شغّل **NEG - bad status value** → `ok:false` برسالة "status must be one of: open, in_progress, done"
 - شغّل **NEG - stars out of range** → `ok:false` برسالة واضحة
 
@@ -118,4 +118,4 @@
 
 - مفيش نت؟ افتح نفس الصفحة بـ `&demo=1` في الآخر: نفس الشاشات ببيانات تجريبية، وهيكتب فوق "وضع تجريبي".
 - الـ workflow مش متفعل؟ الصفحة هتقول "اتأكد إن الـ workflow متفعل" بوضوح مش هتعلق.
-- المفتاح غلط؟ هتظهر رسالة "المفتاح ناقص أو غلط" مش رسالة غامضة.
+- المفتاح غلط في صفحة الاختبار؟ هتظهر 403 برسالة Unauthorized. في الشاشات، توكن منتهي أو غلط بيرجعك لشاشة الدخول برسالة "الجلسة خلصت، سجل دخولك تاني".

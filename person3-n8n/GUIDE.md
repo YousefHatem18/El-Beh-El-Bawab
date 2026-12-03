@@ -43,18 +43,22 @@
 1. Workflows > Import from file لكل ملف JSON.
 2. Credential لـ Google Sheets، واختار شيت BawabDB في كل نود Sheets (التابات: maintenance, announcements, ratings؛ وتاب notifications بيتعمل لوحده أول مرة تشغّل Bawab Demo Reset). لازم الشيت يكون متشارك معاك Editor.
 3. Credential اسمه Google PaLM API بمفتاح Gemini، واختاره في نود Gemini جوه M3-01 وفي النودين الجداد "Classify With Photo (URL)" و"Classify With Photo (File)" (تلقائي بيتختار لو هو الـ credential الوحيد من نوعه).
-4. اعمل Credential نوعه Header Auth اسمه "Bawab Webhook Auth": الاسم `X-Bawab-Key` والقيمة هي مفتاح الـ webhook السري. المفتاح ده بيتخزن في n8n credentials بس، ومش موجود في أي ملف. اختار الـ credential ده في كل نود Webhook.
-5. في كل workflow من الـ 7: Settings > Error workflow = "Bawab Error Handler". M3-04 وM3-05 كمان نفس الإعداد.
-6. M3-05 لازم يتفعل (Active) عشان الجدولة تشتغل كل ساعة.
-6. فعّل الـ workflows (Active).
+4. المصادقة بقت جوه الـ workflows نفسها (sub-workflow اسمه Bawab Auth Verify بيتنده في أول كل endpoint)، فالـ Webhook nodes بتفضل من غير credential. بدل الـ credential، ضيف متغيرين في بيئة n8n (env vars) قبل التشغيل: `BAWAB_SERVICE_KEY` (نفس قيمة مفتاح الـ webhook السري) و`BAWAB_JWT_SECRET` (أي نص عشوائي طويل)، واعمل restart. المفاتيح بتفضل بره الملفات كلها. من غير المتغيرين دول كل الـ endpoints هترفض بـ 403.
+5. عشان أكواد الدخول تتبعت على الإيميل: اعمل SMTP credential في n8n (Gmail بـ app password)، واختاره في نود "Send Code Email" جوه M3-07.
+6. في كل workflow: Settings > Error workflow = "Bawab Error Handler".
+7. M3-05 لازم يتفعل (Active) عشان الجدولة تشتغل كل ساعة.
+8. فعّل الـ workflows (Active)، ومنهم M3-07 وM3-08 عشان تسجيل الدخول يشتغل.
 
 ## الأمان
 
-- كل الـ endpoints محمية بمفتاح سري في header اسمه `X-Bawab-Key`. أي طلب من غير المفتاح أو بمفتاح غلط بيرجع 403.
-- المفتاح بيتسلم للمستخدم عن طريق رابط آمن (vault link) وبيلزقه مرة واحدة:
-  - في n8n: جوه credential الـ Header Auth (خطوة 4 فوق).
-  - في الشاشات: جوه المتغير `BAWAB_KEY` في أول `<script>` في `bawab-person3-screens.html` و `bawab-person3-test.html` (مكانه `PASTE_YOUR_BAWAB_KEY_HERE`).
-- ملفات الـ JSON المصدّرة فيها `PASTE_YOUR_BAWAB_KEY_HERE` مكان الـ credential، ومافيهاش أي مفتاح حقيقي.
+- كل الـ endpoints بتقبل واحدة من طريقتين: مفتاح الخدمة في header اسمه `X-Bawab-Key` (للأنظمة والموديولات التانية، زي ما كان بالظبط)، أو توكن دخول في `Authorization: Bearer` (للمستخدمين). أي طلب من غير الاتنين أو بقيمة غلط بيرجع 403.
+- دخول المستخدم من الشاشات: رقم الساكن، وكود مرة واحد بيتبعت على الإيميل (M3-07)، وبعدها توكن JWT صالح 24 ساعة (M3-08). المتصفح مش بيمسك المفتاح السري خالص، بس التوكن.
+- في وضع المستخدم، رقم الساكن بيتاخد من التوكن نفسه مش من الطلب، فساكن ميعرفش يتصرف كساكن تاني.
+- الأكواد بتتخزن هاش SHA-256 بس (مش الكود نفسه) مع صلاحية 10 دقايق وعلامة استخدام، وحد أقصى 3 أكواد في الساعة لكل ساكن، و5 محاولات غلط بيقفلوا الكود.
+- المفتاح السري بيتسلم عن طريق رابط آمن (vault link) وبيلزقه مرة واحدة:
+  - في n8n: كمتغير بيئة `BAWAB_SERVICE_KEY` (خطوة 4 فوق).
+  - في `bawab-person3-test.html`: جوه المتغير `BAWAB_KEY` (مكانه `PASTE_YOUR_BAWAB_KEY_HERE`)، لأن صفحة الاختبار بتتكلم كخدمة مش كمستخدم.
+- ملفات الـ JSON المصدّرة مفيهاش أي مفتاح حقيقي، placeholder بس.
 
 ## الاختبار
 
@@ -80,7 +84,7 @@
 - union: كل التذاكر وتغيير الحالة، إعلان جديد، الإعلانات، الملخص
 - doorman: الإعلانات، الملخص
 
-`&demo=1` بيشغلها ببيانات تجريبية من غير n8n. Person 4 يغير `BASE_URL` و`BAWAB_KEY` جوه الملف لما العنوان النهائي يتحدد. الصفحة بتبعت header اسمه `ngrok-skip-browser-warning` عشان ngrok، والمفتاح السري في header `X-Bawab-Key` من المتغير `BAWAB_KEY`.
+`&demo=1` بيشغلها ببيانات تجريبية من غير n8n. Person 4 يغير `BASE_URL` بس جوه الملف لما العنوان النهائي يتحدد. الدخول الحقيقي بكود مرة واحد بيوصل على إيميل الساكن، والصفحة بتحفظ التوكن وبتبعته في header اسمه `Authorization: Bearer`. مفيش أي مفتاح سري في الملف. الصفحة بتبعت كمان header اسمه `ngrok-skip-browser-warning` عشان ngrok. أرقام التجربة: R-101 لحد R-104 (ساكن) وU-100 (اتحاد ملاك).
 
 ## اللي اتجرّب فعلاً
 
