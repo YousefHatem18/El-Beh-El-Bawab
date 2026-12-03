@@ -2,41 +2,55 @@
   "name": "Bawab M7-03 - Submit Rating",
   "nodes": [
     {
+      "name": "Webhook",
+      "webhookId": "5c3f9dfc-ab17-4d32-ab03-5c7d047f448d",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        144
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "bawab/ratings",
         "responseMode": "responseNode",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "headerAuth"
       },
-      "id": "2c331120-1454-41a9-b1ce-81f63e998aa0",
-      "name": "Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        0,
-        0
-      ]
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE_YOUR_BAWAB_KEY_HERE",
+          "name": "PASTE_YOUR_BAWAB_KEY_HERE"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst target = String(body.target || '').trim().toLowerCase();\nconst stars = Number(body.stars);\nconst comment = String(body.comment || '').trim();\nif (!resident_id) {\n  return [{ json: { ok: false, message: 'resident_id is required', data: null } }];\n}\nif (!['doorman', 'service'].includes(target)) {\n  return [{ json: { ok: false, message: \"target must be 'doorman' or 'service'\", data: null } }];\n}\nif (!Number.isInteger(stars) || stars < 1 || stars > 5) {\n  return [{ json: { ok: false, message: 'stars must be an integer from 1 to 5', data: null } }];\n}\nreturn [{ json: { ok: true, rating_id: 'RA' + Date.now(), resident_id, target, stars, comment, created_at: new Date().toISOString() } }];"
-      },
-      "id": "7664df6f-e00a-4917-8ea3-97df69d898da",
       "name": "Check Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
-      ]
+        -480,
+        144
+      ],
+      "parameters": {
+        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst target = String(body.target || '').trim().toLowerCase();\nconst stars = Number(body.stars);\nconst comment = String(body.comment || '').trim();\nif (!resident_id || resident_id.length > 50) {\n  return [{ json: { ok: false, message: 'resident_id is required (max 50 chars)', data: null } }];\n}\nif (!['doorman', 'service'].includes(target)) {\n  return [{ json: { ok: false, message: \"target must be 'doorman' or 'service'\", data: null } }];\n}\nif (!Number.isInteger(stars) || stars < 1 || stars > 5) {\n  return [{ json: { ok: false, message: 'stars must be an integer from 1 to 5', data: null } }];\n}\nif (comment.length > 500) {\n  return [{ json: { ok: false, message: 'comment must be at most 500 characters', data: null } }];\n}\nreturn [{ json: { ok: true, rating_id: 'RA' + Date.now(), resident_id, target, stars, comment, created_at: new Date().toISOString() } }];"
+      }
     },
     {
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        144
+      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "loose",
             "version": 2
           },
@@ -52,24 +66,24 @@
             }
           ],
           "combinator": "and"
-        }
-      },
-      "id": "cc5a96b5-a984-45bf-8e85-bebe65c1f9d2",
-      "name": "Input OK?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        480,
-        0
-      ]
+        },
+        "options": {}
+      }
     },
     {
+      "name": "Save Rating",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        0,
+        0
+      ],
       "parameters": {
-        "resource": "sheetWithinDocument",
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
           "mode": "id"
         },
         "sheetName": {
@@ -145,59 +159,176 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "authentication": "serviceAccount"
       },
-      "id": "aed735c4-f1d7-4cd6-9c97-3fee062b3594",
-      "name": "Save Rating",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.2,
-      "position": [
-        720,
-        -140
-      ]
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const row = $('Check Input').first().json;\nreturn [{ json: { ok: true, message: 'Done', data: { rating_id: row.rating_id } } }];"
-      },
-      "id": "9c3fa6c5-221e-4699-b5e6-e59d48326391",
       "name": "Format Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        -140
-      ]
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const row = $('Check Input').first().json;\nreturn [{ json: { ok: true, message: 'Done', data: { rating_id: row.rating_id } } }];"
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json }}",
-        "options": {}
-      },
-      "id": "da59f0e4-e348-4c20-9913-16e09c110787",
       "name": "Reply OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1200,
-        -140
-      ]
-    },
-    {
+        480,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
         "options": {}
-      },
-      "id": "61942d26-69e5-4f59-8179-ff8d50bf1254",
+      }
+    },
+    {
       "name": "Reply Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        720,
-        140
-      ]
+        0,
+        288
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Reply Error 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        448
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, message: \"Something went wrong\", data: null }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "name": "Recent Ratings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        660,
+        340
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ratings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "name": "Dedupe and Limit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nif (raw.some(r => r && r.error)) return [{ json: { __error: true } }];\nconst pass = $('Check Input').first().json;\nconst rid = String(pass.resident_id || '').trim();\nconst target = String(pass.target || '').trim();\nconst stars = Number(pass.stars);\nconst comment = String(pass.comment || '').trim();\nconst now = Date.now(); const HOUR = 60 * 60 * 1000; const DUP = 10 * 60 * 1000;\nconst mine = raw.filter(r => String(r.resident_id || '') === rid && r.created_at && !isNaN(Date.parse(r.created_at)) && (now - Date.parse(r.created_at)) < HOUR);\nconst dup = mine.some(r => String(r.target || '') === target && Number(r.stars) === stars && String(r.comment || '').trim() === comment && (now - Date.parse(r.created_at)) < DUP);\nif (dup) return [{ json: { ok: false, message: 'Duplicate rating: the same rating was already submitted in the last 10 minutes', data: null } }];\nif (mine.length >= 5) return [{ json: { ok: false, message: 'Too many requests: this resident already submitted 5 ratings in the last hour', data: null } }];\npass.ok = true;\nreturn [{ json: pass }];"
+      }
+    },
+    {
+      "name": "Sheets Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "806d660c-0181-4ba7-9492-eea99029c647",
+              "leftValue": "={{ $json.__error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Rejected?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "35e53a66-1592-4107-929b-9a6adc85e426",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "false"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -227,7 +358,7 @@
       "main": [
         [
           {
-            "node": "Save Rating",
+            "node": "Recent Ratings",
             "type": "main",
             "index": 0
           }
@@ -249,6 +380,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -262,11 +400,69 @@
           }
         ]
       ]
+    },
+    "Recent Ratings": {
+      "main": [
+        [
+          {
+            "node": "Dedupe and Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe and Limit": {
+      "main": [
+        [
+          {
+            "node": "Sheets Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets Failed?": {
+      "main": [
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected?": {
+      "main": [
+        [
+          {
+            "node": "Reply Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Rating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "pinData": {}
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "2TAW0cKnbsBp9ViG"
+  }
 }
