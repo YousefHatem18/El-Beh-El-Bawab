@@ -1,6 +1,6 @@
 # Person 3 - الصيانة والإعلانات والتقييمات
 
-7 workflows على n8n + شاشتين HTML. المسارات وشكل الرد `{ ok, message, data }` زي ما اتفقنا في الـ document بالظبط.
+7 workflows على n8n + workflow للأخطاء + شاشتين HTML. المسارات وشكل الرد `{ ok, message, data }` زي ما اتفقنا في الـ document بالظبط.
 
 ## الـ workflows
 
@@ -13,23 +13,54 @@
 | M7-02_List_Announcements.json | GET /bawab/announcements | الإعلانات، الأحدث الأول |
 | M7-03_Submit_Rating.json | POST /bawab/ratings | تقييم (target: doorman أو service، stars من 1 لـ 5) |
 | M7-04_Ratings_Summary.json | GET /bawab/ratings/summary | المتوسط لكل target وآخر 5 تعليقات |
+| Bawab_Error_Handler.json | - (Error Trigger) | بيلوج أي خطأ غير متوقع من الـ 7 workflows |
+| Bawab_Demo_Reset.json | - (Manual) | بيمسح الـ 3 تابات ويرجّع بيانات تجريبية جديدة (للديمو) |
 
 الـ base: `https://YOUR-N8N-HOST/webhook`. ده placeholder، غيّره بعنوان n8n بتاعك (لو ngrok، العنوان بيتغير مع كل restart).
+
+
+## التحقق من المدخلات
+
+| المسار | المطلوب | القيم المسموحة |
+|---|---|---|
+| M3-01 | `resident_id`, `description` | resident_id حد أقصى 50 حرف، description من 5 لـ 500 حرف |
+| M3-03 | `ticket_id`, `status` | ticket_id حد أقصى 50 حرف، status: open / in_progress / done |
+| M7-01 | `title`, `body` | title من 3 لـ 120 حرف، body من 3 لـ 1000 حرف |
+| M7-03 | `resident_id`, `target`, `stars` | resident_id حد أقصى 50 حرف، target: doorman / service، stars: عدد صحيح من 1 لـ 5، comment حد أقصى 500 حرف |
+| M3-02, M7-02, M7-04 | مفيش | — |
+
+أي مدخل ناقص أو بره القيم دي بيرجع `ok: false` برسالة توضح إيه الغلط، ومفيش صف بيتكتب في الشيت.
 
 ## التركيب
 
 1. Workflows > Import from file لكل ملف JSON.
 2. Credential لـ Google Sheets، واختار شيت BawabDB في كل نود Sheets (التابات: maintenance, announcements, ratings). لازم الشيت يكون متشارك معاك Editor.
 3. Credential اسمه Google PaLM API بمفتاح Gemini، واختاره في نود Gemini جوه M3-01.
-4. فعّل الـ workflows (Active).
+4. اعمل Credential نوعه Header Auth اسمه "Bawab Webhook Auth": الاسم `X-Bawab-Key` والقيمة هي مفتاح الـ webhook السري. المفتاح ده بيتخزن في n8n credentials بس، ومش موجود في أي ملف. اختار الـ credential ده في كل نود Webhook.
+5. في كل workflow من الـ 7: Settings > Error workflow = "Bawab Error Handler".
+6. فعّل الـ workflows (Active).
+
+## الأمان
+
+- كل الـ endpoints محمية بمفتاح سري في header اسمه `X-Bawab-Key`. أي طلب من غير المفتاح أو بمفتاح غلط بيرجع 403.
+- المفتاح بيتسلم للمستخدم عن طريق رابط آمن (vault link) وبيلزقه مرة واحدة:
+  - في n8n: جوه credential الـ Header Auth (خطوة 4 فوق).
+  - في الشاشات: جوه المتغير `BAWAB_KEY` في أول `<script>` في `bawab-person3-screens.html` و `bawab-person3-test.html` (مكانه `PASTE_YOUR_BAWAB_KEY_HERE`).
+- ملفات الـ JSON المصدّرة فيها `PASTE_YOUR_BAWAB_KEY_HERE` مكان الـ credential، ومافيهاش أي مفتاح حقيقي.
 
 ## الاختبار
 
-افتح `bawab-person3-test.html`، وتأكد إن BASE_URL مظبوط، وجرب الأزرار. المفروض كل رد يرجع `"ok": true` والصفوف تظهر في الشيت.
+افتح `bawab-person3-test.html`، وتأكد إن BASE_URL مظبوط وإنك لزقت المفتاح في `BAWAB_KEY`، وجرب الأزرار. المفروض كل رد يرجع `"ok": true` والصفوف تظهر في الشيت.
 
 - بلاغ بالعامية: يتصنف ويتسجل بحالة open.
 - لو Gemini رد بحاجة غلط، البلاغ بيتسجل `other` / `medium` وماوقعش.
 - M3-03 لو الـ ticket_id مش موجود بيرجع `ok: false` ورسالة `Ticket not found`.
+- طلب من غير `X-Bawab-Key` أو بمفتاح غلط: 403.
+- مدخلات ناقصة أو غلط (مثلاً status مش من `open, in_progress, done` أو stars خارج 1-5): `ok: false` مع رسالة توضح إيه الغلط.
+- نفس البلاغ أو التقييم مرتين ورا بعض: M3-01 بيرفض نفس الـ description لنفس الـ resident جوه ساعة، وM7-03 بيرفض نفس التقييم جوه 10 دقايق (`Duplicate ...`).
+- حد أقصى 5 بلاغات (M3-01) أو 5 تقييمات (M7-03) لكل resident في الساعة: `Too many requests ...`.
+- Bawab Demo Reset (Manual): بيمسح الـ 3 تابات في BawabDB ويكتب بيانات تجريبية جديدة. شغّله قبل أي ديمو لو عايز ترجّع الداتا لحالتها الأصلية. محتاج Google Drive API متفعلة في مشروع GCP.
+- أي خطأ غير متوقع (مثلاً الشيت مش متاح): 500 مع `{ ok:false, message:"Something went wrong", data:null }` وبيتراجع في Bawab Error Handler.
 - أي مسار أو اسم حقل يتغير لازم يتبلغ للفريق.
 
 ## الشاشات
@@ -40,11 +71,18 @@
 - union: كل التذاكر وتغيير الحالة، إعلان جديد، الإعلانات، الملخص
 - doorman: الإعلانات، الملخص
 
-`&demo=1` بيشغلها ببيانات تجريبية من غير n8n. Person 4 يغير `BASE_URL` جوه الملف لما العنوان النهائي يتحدد. الصفحة بتبعت header اسمه `ngrok-skip-browser-warning` عشان ngrok.
+`&demo=1` بيشغلها ببيانات تجريبية من غير n8n. Person 4 يغير `BASE_URL` و`BAWAB_KEY` جوه الملف لما العنوان النهائي يتحدد. الصفحة بتبعت header اسمه `ngrok-skip-browser-warning` عشان ngrok، والمفتاح السري في header `X-Bawab-Key` من المتغير `BAWAB_KEY`.
 
-## اللي اتجرب فعلاً
+## اللي اتجرّب فعلاً
 
-- تصنيف Gemini في M3-01 اتجرب على n8n ببلاغ بالعامية ورجّع category و priority صح.
-- منطق نودات الـ Code في الـ 7 workflows اتجرب بمدخلات تجريبية (مدخلات ناقصة، قيم غلط، ردود Gemini مش JSON).
-- الشاشات اتفتحت في وضع `demo=1` للأدوار التلاتة من غير أخطاء.
-- نودات Google Sheets لسه ماتجربتش على BawabDB. أول ما الشيت يتشارك لازم تتجرب الـ 7 مسارات واحد واحد.
+الـ 9 workflows اتجربوا على n8n شغال ومتربطين بشيت BawabDB:
+
+- الرد السليم لكل مسار من الـ 7، والصفوف بتتكتب وتتقري من الشيت.
+- المصادقة: من غير `X-Bawab-Key` أو بمفتاح غلط بيرجع 403.
+- التحقق من المدخلات: مدخلات ناقصة وقيم بره المسموح بترجع `ok: false` برسالة واضحة.
+- مسار الخطأ: لما نود الشيت بيفشل، الرد بيرجع 500 مع `{"ok": false, "message": "Something went wrong", "data": null}` والخطأ بيتراجع في Bawab Error Handler.
+- الشيت الفاضي: مسارات القراءة بترجع لستات فاضية `ok: true` من غير أخطاء.
+- الـ dedupe والـ rate limit: التكرار بترفضه M3-01 (جوه ساعة) وM7-03 (جوه 10 دقايق)، والحد الأقصى 5 طلبات لكل resident في الساعة.
+- Bawab Demo Reset: بيمسح الـ 3 تابات ويرجّع البيانات التجريبية صح.
+- تصنيف Gemini في M3-01 اتجرب ببلاغ بالعامية ورجّع category و priority صح.
+- الشاشتين اتفتحوا في وضع `demo=1` للأدوار التلاتة من غير أخطاء.
