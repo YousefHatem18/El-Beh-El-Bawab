@@ -2,41 +2,55 @@
   "name": "Bawab M3-03 - Update Ticket Status",
   "nodes": [
     {
+      "name": "Webhook",
+      "webhookId": "e643827b-8bf1-4fe1-9dbf-9a4291ac1d55",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1440,
+        288
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "bawab/maintenance/status",
         "responseMode": "responseNode",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "headerAuth"
       },
-      "id": "5ba0befa-6e12-4071-baa8-2b54a295ec82",
-      "name": "Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        0,
-        0
-      ]
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE_YOUR_BAWAB_KEY_HERE",
+          "name": "PASTE_YOUR_BAWAB_KEY_HERE"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst ticket_id = String(body.ticket_id || '').trim();\nconst status = String(body.status || '').trim().toLowerCase();\nif (!ticket_id) {\n  return [{ json: { ok: false, message: 'ticket_id is required', data: null } }];\n}\nif (!['open', 'in_progress', 'done'].includes(status)) {\n  return [{ json: { ok: false, message: 'status must be one of: open, in_progress, done', data: null } }];\n}\nreturn [{ json: { ok: true, ticket_id, status } }];"
-      },
-      "id": "becca91d-45d6-41fc-810d-5b278d10380c",
       "name": "Check Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
-      ]
+        -1200,
+        288
+      ],
+      "parameters": {
+        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst ticket_id = String(body.ticket_id || '').trim();\nconst status = String(body.status || '').trim().toLowerCase();\nif (!ticket_id || ticket_id.length > 50) {\n  return [{ json: { ok: false, message: 'ticket_id is required (max 50 chars)', data: null } }];\n}\nif (!['open', 'in_progress', 'done'].includes(status)) {\n  return [{ json: { ok: false, message: 'status must be one of: open, in_progress, done', data: null } }];\n}\nreturn [{ json: { ok: true, ticket_id, status } }];"
+      }
     },
     {
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -960,
+        288
+      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "loose",
             "version": 2
           },
@@ -52,24 +66,25 @@
             }
           ],
           "combinator": "and"
-        }
-      },
-      "id": "21b55ca2-0fb3-4b16-86db-07e6a3abc8b9",
-      "name": "Input OK?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        480,
-        0
-      ]
+        },
+        "options": {}
+      }
     },
     {
+      "name": "Get Tickets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "position": [
+        -720,
+        144
+      ],
       "parameters": {
-        "resource": "sheetWithinDocument",
-        "operation": "read",
+        "authentication": "serviceAccount",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
           "mode": "id"
         },
         "sheetName": {
@@ -79,34 +94,38 @@
         },
         "options": {}
       },
-      "id": "70bf8582-3553-45ff-aa9b-73aab24a9f20",
-      "name": "Get Tickets",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.2,
-      "position": [
-        720,
-        -140
-      ],
-      "alwaysOutputData": true
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const input = $('Check Input').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => Object.keys(r).length > 0);\nconst found = rows.some(r => String(r.ticket_id) === input.ticket_id);\nif (!found) {\n  return [{ json: { ok: false, message: 'Ticket not found', data: null } }];\n}\nreturn [{ json: { ok: true, ticket_id: input.ticket_id, status: input.status } }];"
-      },
-      "id": "b1b58ddb-7836-4608-bb86-4dafce30d7c5",
       "name": "Find Ticket",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        -140
-      ]
+        -480,
+        144
+      ],
+      "parameters": {
+        "jsCode": "const input = $('Check Input').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => Object.keys(r).length > 0);\nconst found = rows.some(r => String(r.ticket_id) === input.ticket_id);\nif (!found) {\n  return [{ json: { ok: false, message: 'Ticket not found', data: null } }];\n}\nreturn [{ json: { ok: true, ticket_id: input.ticket_id, status: input.status } }];"
+      }
     },
     {
+      "name": "Ticket Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        144
+      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "loose",
             "version": 2
           },
@@ -122,24 +141,25 @@
             }
           ],
           "combinator": "and"
-        }
-      },
-      "id": "9fd9dab6-6dc4-45c3-a422-7567d762b253",
-      "name": "Ticket Exists?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1200,
-        -140
-      ]
+        },
+        "options": {}
+      }
     },
     {
+      "name": "Update Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        0,
+        0
+      ],
       "parameters": {
-        "resource": "sheetWithinDocument",
+        "authentication": "serviceAccount",
         "operation": "update",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
           "mode": "id"
         },
         "sheetName": {
@@ -164,7 +184,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": false
             },
             {
               "id": "resident_id",
@@ -219,77 +240,100 @@
               "display": true,
               "type": "string",
               "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
             }
-          ]
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
         "options": {}
       },
-      "id": "d70f600d-b692-4acf-b4ff-11acadb6a9e5",
-      "name": "Update Status",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.2,
-      "position": [
-        1440,
-        -280
-      ]
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const input = $('Check Input').first().json;\nreturn [{ json: { ok: true, message: 'Ticket updated', data: { ticket_id: input.ticket_id, status: input.status } } }];"
-      },
-      "id": "4f9d9b08-add1-4ec0-9f17-9dc686064434",
       "name": "Format Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        -280
-      ]
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $('Check Input').first().json;\nreturn [{ json: { ok: true, message: 'Ticket updated', data: { ticket_id: input.ticket_id, status: input.status } } }];"
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json }}",
-        "options": {}
-      },
-      "id": "3d906516-dd98-45e6-9779-233a9cb4074b",
       "name": "Reply OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1920,
-        -280
-      ]
-    },
-    {
+        480,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
         "options": {}
-      },
-      "id": "24e9b815-7477-47b3-8df4-3772328d5e52",
+      }
+    },
+    {
       "name": "Reply Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        720,
-        140
-      ]
-    },
-    {
+        -720,
+        432
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
         "options": {}
-      },
-      "id": "dd4d8d64-cf77-4129-95d0-03e13a4d9686",
+      }
+    },
+    {
       "name": "Reply Not Found",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1440,
-        0
-      ]
+        0,
+        288
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Reply Error 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        592
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, message: \"Something went wrong\", data: null }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
     }
   ],
   "connections": {
@@ -341,6 +385,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -381,6 +432,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -397,8 +455,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "pinData": {}
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "2TAW0cKnbsBp9ViG"
+  }
 }
