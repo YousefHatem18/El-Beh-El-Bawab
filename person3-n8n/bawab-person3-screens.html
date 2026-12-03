@@ -143,7 +143,8 @@
   .msg{margin-top:14px;border-radius:12px;font-size:14px}
   .msg.ok{background:#e3f3e9;color:var(--ok);padding:12px 14px;animation:rise .4s var(--ease)}
   .msg.err{background:#fde7e5;color:var(--err);padding:12px 14px;animation:shake .4s}
-  .msg.load{color:var(--mut)}
+  .msg.load{background:#f0ebdd;color:var(--mut);padding:12px 14px;display:flex;gap:10px;align-items:center}
+  .msg.load::before{content:"";width:14px;height:14px;border:2.5px solid #cfc5ab;border-top-color:var(--brass);border-radius:50%;animation:rot .7s linear infinite;flex:none}
   @keyframes shake{25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
   .demo-bar{background:var(--brass);color:var(--ink);text-align:center;font-size:12px;font-weight:700;padding:3px}
   footer{text-align:center;color:var(--mut);font-size:12px;padding:10px 0 30px}
@@ -155,6 +156,7 @@
   @keyframes tin{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
   @keyframes tout{to{opacity:0;transform:translateY(10px)}}
   @media(max-width:520px){.summary-card .value{font-size:36px}.header-inner{padding-top:14px}}
+  @media(max-width:380px){.list-item .btn.sm{width:100%;justify-content:center}.card{padding:16px 14px}}
   @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -176,6 +178,7 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="i-ref" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></symbol>
   </defs>
 </svg>
 <div id="demoBar" class="demo-bar" style="display:none">وضع تجريبي: البيانات دي مش من n8n</div>
@@ -204,6 +207,8 @@
 
 <script>
 const BASE_URL = "https://YOUR-N8N-HOST/webhook";
+// Local config: paste your Bawab webhook key here (from your vault).
+const BAWAB_KEY = "PASTE_YOUR_BAWAB_KEY_HERE";
 let role = "resident", residentId = "R001", userName = "";
 
 const qs = new URLSearchParams(location.search);
@@ -246,8 +251,8 @@ const MOCK_DB = {
     {title:"صيانة الأسانسير يوم الجمعة",body:"الأسانسير هيتعمله صيانة من 10 لـ 12 الظهر.",created_at:"2026-12-02 12:00"},
     {title:"اجتماع اتحاد الملاك",body:"الاجتماع الشهري يوم السبت 8 مساءً في اللوبي.",created_at:"2026-11-30 10:30"}
   ],
-  ratings: {averages:{doorman:4.6,service:3.9},latest_comments:[
-    {target:"doorman",stars:5,comment:"البواب محترم وسريع"},
+  ratings: {averages:{doorman:4.6,service:3.9},total_ratings:26,latest_comments:[
+    {target:"doorman",stars:5,comment:"البواب محترم وسريع",created_at:"2026-12-02 20:15"},
     {target:"service",stars:3,comment:"النضافة محتاجة اهتمام أكتر"},
     {target:"doorman",stars:4,comment:"متعاون جداً"}]}
 };
@@ -269,11 +274,12 @@ function mockApi(method, path, body) {
 }
 async function api(method, path, body) {
   if (DEMO_MODE) { await new Promise(r=>setTimeout(r,450)); return mockApi(method, path, body); }
-  const headers = { "ngrok-skip-browser-warning": "1" };
+  const headers = { "ngrok-skip-browser-warning": "1", "X-Bawab-Key": BAWAB_KEY };
   if (body) headers["Content-Type"] = "application/json";
   let res;
   try { res = await fetch(BASE_URL + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
   catch (e) { throw new Error("مش قادر أوصل للسيرفر. اتأكد إن n8n شغال والـ workflows متفعلة."); }
+  if (res.status === 403) throw new Error("المفتاح ناقص أو غلط. راجع BAWAB_KEY في أول الملف، والـ Header Auth في n8n.");
   let json;
   try { json = await res.json(); } catch (e) { throw new Error("الرد مش مفهوم (HTTP " + res.status + "). اتأكد إن الـ workflow متفعل."); }
   if (!json.ok) throw new Error(json.message || "خطأ غير معروف");
@@ -281,7 +287,7 @@ async function api(method, path, body) {
 }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function skeletonHtml(){ return '<div class="skeleton"></div><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:85%"></div>'; }
-function emptyState(name, txt){ return `<div class="empty">${icon(name)}<div>${txt}</div></div>`; }
+function emptyState(name, txt, cta){ return `<div class="empty">${icon(name)}<div>${txt}</div>` + (cta ? `<button class="btn sm brass" onclick="go('${cta[0]}')">${icon(cta[2])}${cta[1]}</button>` : "") + `</div>`; }
 function errorBox(e){ return `<div class="msg err">${esc(e.message)}<br><button class="btn sm" onclick="render()">حاول تاني</button></div>`; }
 function view(){ return document.getElementById("view"); }
 
@@ -339,6 +345,7 @@ function scrollActiveTab(){
 function go(t){ if(t===current) return; current = t; render(); }
 window.addEventListener("resize", scrollActiveTab);
 function setPage(html){ const p = document.getElementById("page"); p.innerHTML = html; return p; }
+function refreshBtn(view){ return `<button class="tab" style="margin-inline-start:auto" onclick="VIEWS['${view}']()" title="تحديث" aria-label="تحديث">${icon("i-ref")}</button>`; }
 
 const VIEWS = {
   report() {
@@ -351,16 +358,16 @@ const VIEWS = {
       <div id="r_msg" class="msg"></div></div>`);
   },
   async mytickets() {
-    setPage(`<div class="card"><h2>${icon("i-inbox")}تذاكري</h2><div id="list">${skeletonHtml()}</div></div>`);
+    setPage(`<div class="card"><h2>${icon("i-inbox")}تذاكري ${refreshBtn("mytickets")}</h2><div id="list">${skeletonHtml()}</div></div>`);
     try {
       const d = await api("GET", "/bawab/maintenance?resident_id=" + encodeURIComponent(residentId));
       const l = document.getElementById("list");
-      l.innerHTML = (d.tickets||[]).length ? '<div class="stagger">' + d.tickets.map(t => ticketItem(t, false)).join("") + '</div>' : emptyState("i-inbox","مفيش تذاكر لسه.");
+      l.innerHTML = (d.tickets||[]).length ? '<div class="stagger">' + d.tickets.map(t => ticketItem(t, false)).join("") + '</div>' : emptyState("i-inbox","مفيش تذاكر لسه.",["report","ابعت أول بلاغ","i-wrench"]);
       setStagger(l);
     } catch(e){ document.getElementById("list").innerHTML = errorBox(e); }
   },
   async tickets() {
-    setPage(`<div class="card"><h2>${icon("i-wrench")}كل تذاكر الصيانة</h2><div id="list">${skeletonHtml()}</div></div>`);
+    setPage(`<div class="card"><h2>${icon("i-wrench")}كل تذاكر الصيانة ${refreshBtn("tickets")}</h2><div id="list">${skeletonHtml()}</div></div>`);
     try {
       const d = await api("GET", "/bawab/maintenance");
       const l = document.getElementById("list");
@@ -369,21 +376,21 @@ const VIEWS = {
     } catch(e){ document.getElementById("list").innerHTML = errorBox(e); }
   },
   async ann() {
-    setPage(`<div class="card"><h2>${icon("i-mega")}الإعلانات</h2><div id="list">${skeletonHtml()}</div></div>`);
+    setPage(`<div class="card"><h2>${icon("i-mega")}الإعلانات ${refreshBtn("ann")}</h2><div id="list">${skeletonHtml()}</div></div>`);
     try {
       const d = await api("GET", "/bawab/announcements");
       const l = document.getElementById("list");
       l.innerHTML = (d.announcements||[]).length
         ? '<div class="stagger">' + d.announcements.map(a => `<div class="list-item"><div class="item-head"><b class="category" style="margin:0">${icon("i-mega")}${esc(a.title)}</b></div>
             <div class="description">${esc(a.body)}</div><div class="meta">${esc(a.created_at||"")}</div></div>`).join("") + '</div>'
-        : emptyState("i-mega","مفيش إعلانات لسه.");
+        : emptyState("i-mega","مفيش إعلانات لسه.", role==="union" ? ["newann","انشر أول إعلان","i-send"] : null);
       setStagger(l);
     } catch(e){ document.getElementById("list").innerHTML = errorBox(e); }
   },
   newann() {
     setPage(`<div class="card"><h2>${icon("i-mega")}إعلان جديد</h2><p class="subtitle">الإعلان بيظهر لكل السكان والبواب فوراً.</p>
-      <label for="n_title">العنوان</label><input id="n_title" maxlength="120">
-      <label for="n_body">النص</label><textarea id="n_body" rows="4" maxlength="600"></textarea>
+      <label for="n_title">العنوان <span class="counter" id="t_cnt">0 / 120</span></label><input id="n_title" maxlength="120" oninput="document.getElementById('t_cnt').textContent=this.value.length+' / 120'">
+      <label for="n_body">النص <span class="counter" id="n_cnt">0 / 1000</span></label><textarea id="n_body" rows="4" maxlength="1000" oninput="document.getElementById('n_cnt').textContent=this.value.length+' / 1000'"></textarea>
       <button class="btn brass" id="n_btn" onclick="submitAnnouncement()"><span class="spin"></span><span class="ic">${icon("i-send")}</span>انشر</button>
       <div id="n_msg" class="msg"></div></div>`);
   },
@@ -394,13 +401,13 @@ const VIEWS = {
       <label>النجوم</label>
       <div class="star-input" id="v_stars">${[1,2,3,4,5].map(n=>`<button class="on" data-n="${n}" onclick="setStars(${n})" aria-label="${n}">${icon("i-star","fill")}</button>`).join("")}</div>
       <div class="star-label" id="v_lbl">ممتاز</div>
-      <label for="v_comment">تعليق (اختياري)</label><input id="v_comment" maxlength="200">
+      <label for="v_comment">تعليق (اختياري) <span class="counter" id="v_cnt">0 / 500</span></label><input id="v_comment" maxlength="500" oninput="document.getElementById('v_cnt').textContent=this.value.length+' / 500'">
       <button class="btn brass" id="v_btn" onclick="submitRating()"><span class="spin"></span><span class="ic">${icon("i-send")}</span>ابعت التقييم</button>
       <div id="v_msg" class="msg"></div></div>`);
     ratingStars = 5; ratingTarget = "doorman";
   },
   async summary() {
-    setPage(`<div class="card"><h2>${icon("i-chat")}ملخص التقييمات</h2><div id="list">${skeletonHtml()}</div></div>`);
+    setPage(`<div class="card"><h2>${icon("i-chat")}ملخص التقييمات ${refreshBtn("summary")}</h2><div id="list">${skeletonHtml()}</div></div>`);
     try {
       const d = await api("GET", "/bawab/ratings/summary");
       const entries = Object.entries(d.averages || {});
@@ -410,9 +417,10 @@ const VIEWS = {
       const comments = (d.latest_comments || []).map(c =>
         `<div class="comment"><div class="comment-icon">${icon(c.target==="doorman"?"i-key":"i-bld")}</div>
            <div><div>${starsHtml(c.stars)} <span class="badge open" style="background:#efe8d6;color:var(--ink)">${TG_NAMES[c.target] || esc(c.target)}</span></div>
-           <div>${esc(c.comment)}</div></div></div>`).join("");
+           <div>${esc(c.comment)}</div>${c.created_at ? `<div class="meta">${esc(c.created_at)}</div>` : ""}</div></div>`).join("");
       const l = document.getElementById("list");
-      l.innerHTML = (avg || emptyState("i-star","مفيش تقييمات لسه.")) +
+      l.innerHTML = (avg || emptyState("i-star","مفيش تقييمات لسه.", role==="resident" ? ["rate","قيّم دلوقتي","i-star"] : null)) +
+        (entries.length && d.total_ratings ? `<div class="meta" style="margin:2px 0 8px">إجمالي التقييمات: ${d.total_ratings}</div>` : "") +
         (comments ? `<h2 style="margin:18px 0 4px;font-size:15px">آخر التعليقات</h2><div class="stagger">${comments}</div>` : "");
       setStagger(l); animateCounters(l);
     } catch(e){ document.getElementById("list").innerHTML = errorBox(e); }
@@ -462,12 +470,14 @@ async function setStatus(ticketId, status, btn) {
 }
 async function submitAnnouncement() {
   const title = document.getElementById("n_title").value.trim(), body = document.getElementById("n_body").value.trim();
-  if (!title || !body) return showNotice("n_msg","err","اكتب العنوان والنص.");
+  if (title.length < 3 || title.length > 120) return showNotice("n_msg","err","العنوان لازم يكون من 3 لـ 120 حرف.");
+  if (body.length < 3 || body.length > 1000) return showNotice("n_msg","err","النص لازم يكون من 3 لـ 1000 حرف.");
   const btn = document.getElementById("n_btn"); setBusy(btn,true);
   try {
     await api("POST", "/bawab/announcements/create", { title, body });
     showNotice("n_msg","ok","الإعلان اتنشر."); toast("الإعلان اتنشر");
     document.getElementById("n_title").value = ""; document.getElementById("n_body").value = "";
+    document.getElementById("t_cnt").textContent = "0 / 120"; document.getElementById("n_cnt").textContent = "0 / 1000";
   } catch(e){ showNotice("n_msg","err",esc(e.message)); toast("الإعلان ماتنشرش","err"); }
   setBusy(btn,false);
 }
@@ -476,7 +486,7 @@ async function submitRating() {
   try {
     await api("POST", "/bawab/ratings", { resident_id: residentId, target: ratingTarget, stars: ratingStars, comment: document.getElementById("v_comment").value.trim() });
     showNotice("v_msg","ok","شكراً، تقييمك اتسجل."); toast("شكراً على تقييمك");
-    document.getElementById("v_comment").value = "";
+    document.getElementById("v_comment").value = ""; document.getElementById("v_cnt").textContent = "0 / 500";
   } catch(e){ showNotice("v_msg","err",esc(e.message)); toast("التقييم ماتبعتش","err"); }
   setBusy(btn,false);
 }
