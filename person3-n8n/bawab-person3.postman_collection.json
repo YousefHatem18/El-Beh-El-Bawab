@@ -54,7 +54,7 @@
               "mode": "raw",
               "raw": "{\n  \"resident_id\": \"R001\",\n  \"description\": \"النور قطع في السلم من امبارح والعمارة تقيلة\"\n}"
             },
-            "description": "Gemini classifies category + priority. Validation: resident_id <=50 chars, description 5-500. Dedupe: same description for same resident within 1h is rejected. Rate limit: 5/hour per resident."
+            "description": "Gemini classifies category + priority. Validation: resident_id <=50 chars, description 5-500. Dedupe: same description for same resident within 1h is rejected. Rate limit: 5/hour per resident. Optional photo: image_url (http(s)) or image_base64 (+ image_mime) - Gemini Vision classifies from text + photo; without a photo, behaves exactly as before."
           },
           "response": [],
           "event": [
@@ -66,6 +66,110 @@
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
                   "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
                   "pm.test('has ticket + classification', () => { const d = pm.response.json().data; pm.expect(d.ticket_id).to.match(/^T/); pm.expect(['electricity','plumbing','elevator','cleaning','other']).to.include(d.category); pm.expect(['urgent','medium','low']).to.include(d.priority); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-01 Report with photo (image_url)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/report",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "report"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"description\": \"في حاجة بايظة في الحمام مش عارف إيه بالظبط\",\n  \"image_url\": \"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Leak_in_rusted_pipe_side_view.jpg/960px-Leak_in_rusted_pipe_side_view.jpg\"\n}"
+            },
+            "description": "Same as M3-01 plus an optional photo by URL. Gemini Vision reads the photo together with the description and returns the same {ok,message,data} shape. Works only while the host can fetch public image URLs."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
+                  "pm.test('vision classification valid', () => { const d = pm.response.json().data; pm.expect(d.ticket_id).to.match(/^T/); pm.expect(['electricity','plumbing','elevator','cleaning','other']).to.include(d.category); pm.expect(['urgent','medium','low']).to.include(d.priority); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-01 Report with photo (image_base64)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/report",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "report"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"description\": \"في تسريب مية تحت الحوض\",\n  \"image_base64\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==\",\n  \"image_mime\": \"image/png\"\n}"
+            },
+            "description": "Same as M3-01 plus an optional photo as base64 (plain or data: URI). Paste a real photo base64 before sending. image_mime defaults to image/jpeg; allowed: image/jpeg, image/png, image/webp, image/heic, image/heif."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
+                  "pm.test('vision classification valid', () => { const d = pm.response.json().data; pm.expect(d.ticket_id).to.match(/^T/); pm.expect(['electricity','plumbing','elevator','cleaning','other']).to.include(d.category); pm.expect(['urgent','medium','low']).to.include(d.priority); });"
                 ]
               }
             }
@@ -207,6 +311,111 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('answered', () => { const j = pm.response.json(); pm.expect(j).to.have.property('ok'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-04 Maintenance analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/analytics",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "analytics"
+              ]
+            },
+            "description": "All tickets, newest first. Optional ?resident_id= filter."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"ok true\", function () { pm.expect(j.ok).to.eql(true); });",
+                  "pm.test(\"contract keys\", function () { pm.expect(j).to.have.keys(\"ok\",\"message\",\"data\"); });",
+                  "pm.test(\"analytics blocks\", function () {",
+                  "  pm.expect(j.data).to.have.keys(\"tickets\",\"resolution_hours_avg_overall\",\"resolution_hours_avg_by_category\",\"tickets_per_week\",\"satisfaction_trend\",\"top_categories\");",
+                  "  pm.expect(j.data.tickets).to.have.keys(\"total\",\"open\",\"in_progress\",\"done\",\"share_resolved_pct\");",
+                  "  pm.expect(j.data.tickets_per_week).to.be.an(\"array\").with.lengthOf(8);",
+                  "  pm.expect(j.data.satisfaction_trend).to.be.an(\"array\").with.lengthOf(8);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-06 List notifications (one resident)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/notifications?resident_id=R-101",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "resident_id",
+                  "value": "R-101"
+                }
+              ]
+            },
+            "description": "Filtered by resident_id."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"ok true\", function () { pm.expect(j.ok).to.eql(true); });",
+                  "pm.test(\"contract keys\", function () { pm.expect(j).to.have.keys(\"ok\",\"message\",\"data\"); });",
+                  "pm.test(\"notifications array + unread count\", function () {",
+                  "  pm.expect(j.data.notifications).to.be.an(\"array\");",
+                  "  pm.expect(j.data.unread).to.be.a(\"number\");",
+                  "});"
                 ]
               }
             }
@@ -585,6 +794,108 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('ok:false with message', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG - bad image_url (expect ok:false)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/report",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "report"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"description\": \"المياه بتنقطع باستمرار في الشقة\",\n  \"image_url\": \"ftp://not-http\"\n}"
+            },
+            "description": "Validation: image_url must start with http(s)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:false + field message', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.match(/image_url/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG - bad image_base64 (expect ok:false)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/report",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "report"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"description\": \"المياه بتنقطع باستمرار في الشقة\",\n  \"image_base64\": \"!!!not-base64!!!\"\n}"
+            },
+            "description": "Validation: image_base64 must be valid base64."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:false + field message', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.match(/image_base64/); });"
                 ]
               }
             }
