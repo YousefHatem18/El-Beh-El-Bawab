@@ -2,30 +2,44 @@
   "name": "Bawab M3-02 - List Tickets",
   "nodes": [
     {
-      "parameters": {
-        "httpMethod": "GET",
-        "path": "bawab/maintenance",
-        "responseMode": "responseNode",
-        "options": {
-          "allowedOrigins": "*"
-        }
-      },
-      "id": "c8e0e46e-c77a-456a-9eed-e626f2654a55",
       "name": "Webhook",
+      "webhookId": "d2269c72-0041-43e7-ad63-bb6225361562",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
         0,
         0
-      ]
+      ],
+      "parameters": {
+        "path": "bawab/maintenance",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        },
+        "authentication": "headerAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE_YOUR_BAWAB_KEY_HERE",
+          "name": "PASTE_YOUR_BAWAB_KEY_HERE"
+        }
+      }
     },
     {
+      "name": "Get Tickets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        240,
+        0
+      ],
       "parameters": {
-        "resource": "sheetWithinDocument",
-        "operation": "read",
+        "authentication": "serviceAccount",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
           "mode": "id"
         },
         "sheetName": {
@@ -35,43 +49,85 @@
         },
         "options": {}
       },
-      "id": "40175972-3fe2-4816-b1a6-15eb03f3e952",
-      "name": "Get Tickets",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.2,
-      "position": [
-        240,
-        0
-      ],
-      "alwaysOutputData": true
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const query = ($('Webhook').first().json.query) || {};\nconst residentId = String(query.resident_id || '').trim();\nlet rows = $input.all().map(i => i.json).filter(r => Object.keys(r).length > 0);\nif (residentId) rows = rows.filter(r => String(r.resident_id) === residentId);\nrows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));\nreturn [{ json: { ok: true, message: 'Done', data: { tickets: rows } } }];"
-      },
-      "id": "e7981e3f-d20f-4c66-a1c1-804eadcbc3d8",
       "name": "Filter Tickets",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         480,
         0
-      ]
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nif (raw.some(r => r && r.error)) return [{ json: { __error: true } }];\nconst query = ($('Webhook').first().json.query) || {};\nconst residentId = String(query.resident_id || '').trim();\nlet rows = raw.filter(r => Object.keys(r).length > 0);\nif (residentId) rows = rows.filter(r => String(r.resident_id) === residentId);\nrows.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));\nreturn [{ json: { ok: true, message: 'Done', data: { tickets: rows } } }];"
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json }}",
-        "options": {}
-      },
-      "id": "1c47d724-ae30-4534-8be5-36a9585521a0",
       "name": "Reply",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
         720,
         0
-      ]
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Reply Error 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, message: \"Something went wrong\", data: null }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "name": "Sheets Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "49bb5eab-a246-489a-ac9e-42c2805062ec",
+              "leftValue": "={{ $json.__error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -101,6 +157,24 @@
       "main": [
         [
           {
+            "node": "Sheets Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets Failed?": {
+      "main": [
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Reply",
             "type": "main",
             "index": 0
@@ -110,8 +184,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "pinData": {}
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "2TAW0cKnbsBp9ViG"
+  }
 }
