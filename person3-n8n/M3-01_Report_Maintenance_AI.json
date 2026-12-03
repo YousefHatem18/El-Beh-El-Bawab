@@ -2,41 +2,55 @@
   "name": "Bawab M3-01 - Report Maintenance Issue",
   "nodes": [
     {
+      "name": "Webhook",
+      "webhookId": "bb963d61-f7f6-433e-8b4b-ef952c8d2415",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        144
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "bawab/maintenance/report",
         "responseMode": "responseNode",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "headerAuth"
       },
-      "id": "aa8d3195-40a3-4914-8ed7-55420b8cf19f",
-      "name": "Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        0,
-        0
-      ]
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE_YOUR_BAWAB_KEY_HERE",
+          "name": "PASTE_YOUR_BAWAB_KEY_HERE"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst description = String(body.description || '').trim();\nif (!resident_id || !description) {\n  return [{ json: { ok: false, message: 'resident_id and description are required', data: null } }];\n}\nreturn [{ json: { ok: true, resident_id, description } }];"
-      },
-      "id": "018a616d-ba55-4c02-9549-75c205b6e424",
       "name": "Check Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
-      ]
+        -480,
+        144
+      ],
+      "parameters": {
+        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst resident_id = String(body.resident_id || '').trim();\nconst description = String(body.description || '').trim();\nif (!resident_id || resident_id.length > 50) {\n  return [{ json: { ok: false, message: 'resident_id is required (max 50 chars)', data: null } }];\n}\nif (description.length < 5 || description.length > 500) {\n  return [{ json: { ok: false, message: 'description must be between 5 and 500 characters', data: null } }];\n}\nreturn [{ json: { ok: true, resident_id, description } }];"
+      }
     },
     {
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        144
+      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "loose",
             "version": 2
           },
@@ -52,64 +66,70 @@
             }
           ],
           "combinator": "and"
-        }
-      },
-      "id": "f843f2e7-f15e-470c-9221-6ff5fb7adb6f",
-      "name": "Input OK?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        480,
-        0
-      ]
+        },
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "promptType": "define",
-        "text": "=You are a maintenance-ticket classifier for a residential building app. The tenant report below may be in Egyptian Arabic or English.\n\nReply with ONLY a JSON object, no markdown, no explanation:\n{\"category\":\"...\",\"priority\":\"...\"}\n\ncategory must be exactly one of: electricity, plumbing, elevator, cleaning, other\npriority must be exactly one of: urgent, medium, low\nurgent = safety risk or complete outage; medium = problem affecting daily life; low = minor or cosmetic.\n\nTenant report: {{ $json.description }}"
-      },
-      "id": "4d46e6b2-cdfa-4f8e-b1e5-7bfef5b2c1f3",
       "name": "Classify Issue",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
+      "onError": "continueErrorOutput",
       "position": [
-        720,
-        -140
-      ]
+        0,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a maintenance-ticket classifier for a residential building app. The tenant report below may be in Egyptian Arabic or English.\n\nReply with ONLY a JSON object, no markdown, no explanation:\n{\"category\":\"...\",\"priority\":\"...\"}\n\ncategory must be exactly one of: electricity, plumbing, elevator, cleaning, other\npriority must be exactly one of: urgent, medium, low\nurgent = safety risk or complete outage; medium = problem affecting daily life; low = minor or cosmetic.\n\nTenant report: {{ $json.description }}",
+        "batching": {}
+      }
     },
     {
-      "parameters": {
-        "modelName": "models/gemini-3.5-flash-lite"
-      },
-      "id": "1877b767-2d41-45b0-9c4d-6fb5f558b45f",
       "name": "Gemini",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        720,
-        60
-      ]
+        0,
+        208
+      ],
+      "parameters": {
+        "modelName": "models/gemini-flash-lite-latest",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "VxNQhtGTbiT3pwy4",
+          "name": "Bawab Gemini API"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst raw = String(item.text || item.output || '');\nconst jsonMatch = raw.match(/\\{[\\s\\S]*\\}/);\nlet parsed = {};\ntry { parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {}; } catch (e) { parsed = {}; }\nconst CATEGORIES = ['electricity', 'plumbing', 'elevator', 'cleaning', 'other'];\nconst PRIORITIES = ['urgent', 'medium', 'low'];\nlet category = String(parsed.category || '').toLowerCase().trim();\nlet priority = String(parsed.priority || '').toLowerCase().trim();\nif (!CATEGORIES.includes(category)) category = 'other';\nif (!PRIORITIES.includes(priority)) priority = 'medium';\nconst input = $('Check Input').first().json;\nreturn [{ json: { ok: true, ticket_id: 'T' + Date.now(), resident_id: input.resident_id,\n  description: input.description, category, priority, status: 'open',\n  created_at: new Date().toISOString() } }];"
-      },
-      "id": "41c02838-2943-43e7-b1f9-b6dd3d4e97b7",
       "name": "Build Ticket",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        -140
-      ]
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst raw = String(item.text || item.output || '');\nconst jsonMatch = raw.match(/\\{[\\s\\S]*\\}/);\nlet parsed = {};\ntry { parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : {}; } catch (e) { parsed = {}; }\nconst CATEGORIES = ['electricity', 'plumbing', 'elevator', 'cleaning', 'other'];\nconst PRIORITIES = ['urgent', 'medium', 'low'];\nlet category = String(parsed.category || '').toLowerCase().trim();\nlet priority = String(parsed.priority || '').toLowerCase().trim();\nif (!CATEGORIES.includes(category)) category = 'other';\nif (!PRIORITIES.includes(priority)) priority = 'medium';\nconst input = $('Check Input').first().json;\nreturn [{ json: { ok: true, ticket_id: 'T' + Date.now(), resident_id: input.resident_id,\n  description: input.description, category, priority, status: 'open',\n  created_at: new Date().toISOString() } }];"
+      }
     },
     {
+      "name": "Save Ticket",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        480,
+        0
+      ],
       "parameters": {
-        "resource": "sheetWithinDocument",
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
           "mode": "id"
         },
         "sheetName": {
@@ -195,59 +215,176 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "authentication": "serviceAccount"
       },
-      "id": "3f7c01e1-c110-4049-a0ea-b3522422f494",
-      "name": "Save Ticket",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.2,
-      "position": [
-        1200,
-        -140
-      ]
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const row = $('Build Ticket').first().json;\nreturn [{ json: { ok: true, message: 'Done',\n  data: { ticket_id: row.ticket_id, category: row.category, priority: row.priority } } }];"
-      },
-      "id": "cb3b49cc-ff2e-4e79-84ba-26213410d7f7",
       "name": "Format Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        -140
-      ]
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const row = $('Build Ticket').first().json;\nreturn [{ json: { ok: true, message: 'Done',\n  data: { ticket_id: row.ticket_id, category: row.category, priority: row.priority } } }];"
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json }}",
-        "options": {}
-      },
-      "id": "81898212-0a32-4240-b375-58d8b4e05319",
       "name": "Reply OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1680,
-        -140
-      ]
-    },
-    {
+        960,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
         "options": {}
-      },
-      "id": "39c0c9ae-0a00-439e-8fb8-f9e0dd092bd0",
+      }
+    },
+    {
       "name": "Reply Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        720,
-        240
-      ]
+        0,
+        384
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Reply Error 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        544
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, message: \"Something went wrong\", data: null }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "name": "Recent Tickets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        660,
+        340
+      ],
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "maintenance",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "name": "Dedupe and Limit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        340
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.all().map(i => i.json);\nif (raw.some(r => r && r.error)) return [{ json: { __error: true } }];\nconst pass = $('Check Input').first().json;\nconst rid = String(pass.resident_id || '').trim();\nconst desc = String(pass.description || '').trim().toLowerCase();\nconst now = Date.now(); const HOUR = 60 * 60 * 1000;\nconst recent = raw.filter(r => r.created_at && !isNaN(Date.parse(r.created_at)) && (now - Date.parse(r.created_at)) < HOUR);\nconst mine = recent.filter(r => String(r.resident_id || '') === rid);\nif (mine.some(r => String(r.description || '').trim().toLowerCase() === desc)) {\n  return [{ json: { ok: false, message: 'Duplicate request: the same issue was already reported in the last hour', data: null } }];\n}\nif (mine.length >= 5) {\n  return [{ json: { ok: false, message: 'Too many requests: this resident already reported 5 issues in the last hour', data: null } }];\n}\npass.ok = true;\nreturn [{ json: pass }];"
+      }
+    },
+    {
+      "name": "Sheets Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "6957ad04-5ebe-4a20-aa06-36a237f712fc",
+              "leftValue": "={{ $json.__error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Rejected?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "b8b705b7-80ce-4b9d-bfcb-5e49eaf789c4",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "false"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -277,7 +414,7 @@
       "main": [
         [
           {
-            "node": "Classify Issue",
+            "node": "Recent Tickets",
             "type": "main",
             "index": 0
           }
@@ -296,6 +433,13 @@
         [
           {
             "node": "Build Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
             "type": "main",
             "index": 0
           }
@@ -318,6 +462,13 @@
         [
           {
             "node": "Format Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
             "type": "main",
             "index": 0
           }
@@ -345,11 +496,69 @@
           }
         ]
       ]
+    },
+    "Recent Tickets": {
+      "main": [
+        [
+          {
+            "node": "Dedupe and Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe and Limit": {
+      "main": [
+        [
+          {
+            "node": "Sheets Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets Failed?": {
+      "main": [
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected?": {
+      "main": [
+        [
+          {
+            "node": "Reply Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "pinData": {}
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "2TAW0cKnbsBp9ViG"
+  }
 }
