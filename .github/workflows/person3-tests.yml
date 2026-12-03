@@ -1,0 +1,35 @@
+name: Person 3 - Postman contract tests
+
+# Runs ONLY when files under person3-n8n change, so it can never run for
+# anyone else's work. No secrets needed: the collection runs against a local
+# stub (person3-n8n/mock-server.mjs) that answers with the same
+# { ok, message, data } contract. This checks request/response contracts,
+# auth rejection and validation messages. It does NOT test the real n8n
+# workflows, Gemini classification, or Google Sheets writes.
+
+on:
+  push:
+    branches: [Yousef-Gamal]
+    paths:
+      - 'person3-n8n/**'
+  pull_request:
+    paths:
+      - 'person3-n8n/**'
+  workflow_dispatch:
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Newman
+        run: npm install -g newman
+      - name: Start local contract stub
+        run: |
+          node person3-n8n/mock-server.mjs &
+          for i in $(seq 1 20); do curl -sf -H "X-Bawab-Key: test-key" http://127.0.0.1:18080/bawab/announcements > /dev/null && break; sleep 1; done
+      - name: Run Postman collection with Newman
+        run: newman run person3-n8n/bawab-person3.postman_collection.json --env-var BASE_URL=http://127.0.0.1:18080 --env-var BAWAB_KEY=test-key --bail

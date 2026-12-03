@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار سريع — Person 3 (البيه البواب)</title>
+<style>
+  body { font-family: Tahoma, Arial, sans-serif; max-width: 760px; margin: 20px auto; padding: 0 12px; background:#f6f7f9; color:#222; }
+  h1 { font-size: 20px; }
+  label { font-size: 13px; display:block; margin-top:8px; }
+  input, select, textarea { width: 100%; padding: 8px; box-sizing: border-box; border:1px solid #bbb; border-radius:6px; }
+  button { margin-top: 12px; font-family:inherit; padding: 8px 14px; border:0; border-radius:6px; background:#1a73e8; color:#fff; cursor:pointer; }
+  pre { background:#111; color:#8f8; padding:10px; border-radius:6px; white-space:pre-wrap; direction:ltr; text-align:left; font-size:12px; }
+  fieldset { background:#fff; border:1px solid #ddd; border-radius:8px; margin-top:16px; }
+  legend { font-weight:bold; font-size:14px; }
+</style>
+</head>
+<body>
+<h1>اختبار الـ 7 Webhooks بتاعة Person 3</h1>
+<p>غيّر <b>BASE_URL</b> تحت لعنوان الـ Production بتاع حسابك في n8n (بدون / في الآخر)، وفعّل كل الـ workflows الأول.</p>
+<label>BASE_URL</label>
+<input id="base" value="https://YOUR-N8N-HOST/webhook">
+
+<fieldset><legend>M7-02 — كل الإعلانات</legend>
+<button onclick="send('GET','/bawab/announcements')">جيب الإعلانات</button></fieldset>
+
+<fieldset><legend>M7-01 — إعلان جديد (اتحاد الملاك)</legend>
+<label>العنوان</label><input id="an_title" value="صيانة الأسانسير يوم الجمعة">
+<label>النص</label><textarea id="an_body">الأسانسير هيتعمله صيانة من 10 لـ 12 الظهر.</textarea>
+<button onclick="send('POST','/bawab/announcements/create',{title:val('an_title'),body:val('an_body')})">انشر</button></fieldset>
+
+<fieldset><legend>M7-03 — تقييم (ساكن)</legend>
+<label>resident_id</label><input id="ra_rid" value="R001">
+<label>target</label><select id="ra_target"><option>doorman</option><option>service</option></select>
+<label>stars (1-5)</label><input id="ra_stars" type="number" value="5">
+<label>تعليق</label><input id="ra_comment" value="البواب محترم وسريع">
+<button onclick="send('POST','/bawab/ratings',{resident_id:val('ra_rid'),target:val('ra_target'),stars:Number(val('ra_stars')),comment:val('ra_comment')})">ابعت التقييم</button></fieldset>
+
+<fieldset><legend>M7-04 — ملخص التقييمات</legend>
+<button onclick="send('GET','/bawab/ratings/summary')">جيب الملخص</button></fieldset>
+
+<fieldset><legend>M3-01 — بلاغ صيانة (AI)</legend>
+<label>resident_id</label><input id="m_rid" value="R001">
+<label>وصف المشكلة بكلامك</label><textarea id="m_desc">النور قطع في السلم من امبارح والعمارة تقيلة</textarea>
+<button onclick="send('POST','/bawab/maintenance/report',{resident_id:val('m_rid'),description:val('m_desc')})">ابعت البلاغ</button></fieldset>
+
+<fieldset><legend>M3-02 — التذاكر</legend>
+<label>resident_id (سيبه فاضي لكل التذاكر)</label><input id="m_list_rid" value="">
+<button onclick="send('GET','/bawab/maintenance'+(val('m_list_rid')?'?resident_id='+encodeURIComponent(val('m_list_rid')):''))">جيب التذاكر</button></fieldset>
+
+<fieldset><legend>M3-03 — تغيير حالة تذكرة (اتحاد الملاك)</legend>
+<label>ticket_id</label><input id="t_id" value="T...">
+<label>status</label><select id="t_status"><option>in_progress</option><option>done</option><option>open</option></select>
+<button onclick="send('POST','/bawab/maintenance/status',{ticket_id:val('t_id'),status:val('t_status')})">غيّر الحالة</button></fieldset>
+
+<h2>الرد</h2>
+<pre id="out">...</pre>
+<script>
+// Local config: paste your Bawab webhook key here (from your vault).
+const BAWAB_KEY = "PASTE_YOUR_BAWAB_KEY_HERE";
+function val(id){ return document.getElementById(id).value.trim(); }
+async function send(method, path, body){
+  const base = document.getElementById('base').value.replace(/\/+$/,'');
+  const out = document.getElementById('out');
+  out.textContent = 'loading...';
+  try {
+    const res = await fetch(base + path, {
+      method,
+      headers: Object.assign({'ngrok-skip-browser-warning':'1','X-Bawab-Key':BAWAB_KEY}, body ? {'Content-Type':'application/json'} : {}),
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (res.status === 403) { out.textContent = '403 - المفتاح ناقص أو غلط. راجع BAWAB_KEY في أول السكربت، والـ Header Auth في n8n.'; return; }
+    let json; try { json = await res.json(); } catch(_) { out.textContent = res.status + '\n(الرد مش JSON: اتأكد إن الـ workflow متفعل)'; return; }
+    out.textContent = res.status + '\n' + JSON.stringify(json, null, 2);
+  } catch(e){ out.textContent = 'ERROR: ' + e.message; }
+}
+</script>
+</body>
+</html>

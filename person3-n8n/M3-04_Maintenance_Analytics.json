@@ -1,0 +1,231 @@
+{
+  "name": "Bawab M3-04 - Maintenance Analytics",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "bawab/maintenance/analytics",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        },
+        "authentication": "headerAuth"
+      },
+      "name": "Webhook",
+      "webhookId": "df002101-ff0c-4750-9bd0-bdf1b019c05b",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE_YOUR_BAWAB_KEY_HERE",
+          "name": "PASTE_YOUR_BAWAB_KEY_HERE"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "maintenance",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "name": "Get Tickets",
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ratings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "name": "Get Ratings",
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ticketsRaw = $('Get Tickets').all().map(i => i.json);\nconst ratingsRaw = $input.all().map(i => i.json);\nif (ticketsRaw.some(r => r && r.error) || ratingsRaw.some(r => r && r.error)) return [{ json: { __error: true } }];\n\nconst tickets = ticketsRaw.filter(r => Object.keys(r).length > 0);\nconst ratings = ratingsRaw.filter(r => Object.keys(r).length > 0);\nconst H = 3600000;\n\nconst total = tickets.length;\nconst counts = { open: 0, in_progress: 0, done: 0 };\nfor (const t of tickets) { const s = String(t.status || 'open'); if (counts[s] !== undefined) counts[s]++; }\nconst share_resolved_pct = total ? Math.round((counts.done / total) * 100) : 0;\n\nconst resByCat = {};\nfor (const t of tickets) {\n  if (String(t.status) !== 'done') continue;\n  const c0 = Date.parse(t.created_at), c1 = Date.parse(String(t.updated_at || ''));\n  if (isNaN(c0) || isNaN(c1) || c1 < c0) continue;\n  const cat = String(t.category || 'other');\n  (resByCat[cat] = resByCat[cat] || []).push((c1 - c0) / H);\n}\nconst resolution_hours_avg_by_category = {};\nfor (const [cat, arr] of Object.entries(resByCat)) resolution_hours_avg_by_category[cat] = Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10;\nconst allRes = Object.values(resByCat).flat();\nconst resolution_hours_avg_overall = allRes.length ? Math.round((allRes.reduce((a, b) => a + b, 0) / allRes.length) * 10) / 10 : null;\n\nfunction weekStart(d) { const dt = new Date(d); const day = (dt.getDay() + 6) % 7; dt.setHours(0, 0, 0, 0); dt.setDate(dt.getDate() - day); return dt; }\nconst now = Date.now();\nconst weeks = [];\nfor (let i = 7; i >= 0; i--) weeks.push(weekStart(now - i * 7 * 24 * H).toISOString().slice(0, 10));\n\nconst perWeek = {}; weeks.forEach(w => perWeek[w] = 0);\nfor (const t of tickets) { const c = Date.parse(t.created_at); if (isNaN(c)) continue; const k = weekStart(c).toISOString().slice(0, 10); if (k in perWeek) perWeek[k]++; }\nconst tickets_per_week = weeks.map(w => ({ week: w, count: perWeek[w] }));\n\nconst satWeek = {}; weeks.forEach(w => satWeek[w] = { sum: 0, n: 0 });\nfor (const r of ratings) { const c = Date.parse(r.created_at); const st = Number(r.stars); if (isNaN(c) || !(st >= 1 && st <= 5)) continue; const k = weekStart(c).toISOString().slice(0, 10); if (k in satWeek) { satWeek[k].sum += st; satWeek[k].n++; } }\nconst satisfaction_trend = weeks.map(w => ({ week: w, avg_stars: satWeek[w].n ? Math.round((satWeek[w].sum / satWeek[w].n) * 100) / 100 : null, ratings: satWeek[w].n }));\n\nconst catCount = {};\nfor (const t of tickets) { const c = String(t.category || 'other'); catCount[c] = (catCount[c] || 0) + 1; }\nconst top_categories = Object.entries(catCount).sort((a, b) => b[1] - a[1]).map(([category, count]) => ({ category, count }));\n\nreturn [{ json: { ok: true, message: 'Done', data: {\n  tickets: { total, open: counts.open, in_progress: counts.in_progress, done: counts.done, share_resolved_pct },\n  resolution_hours_avg_overall,\n  resolution_hours_avg_by_category,\n  tickets_per_week,\n  satisfaction_trend,\n  top_categories\n} } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "name": "Compute Analytics"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "49bb5eab-a246-489a-ac9e-42c2805062ec",
+              "leftValue": "={{ $json.__error }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "name": "Sheets Failed?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, message: \"Something went wrong\", data: null }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -160
+      ],
+      "name": "Reply Error 500"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        160
+      ],
+      "name": "Reply"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tickets": {
+      "main": [
+        [
+          {
+            "node": "Get Ratings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ratings": {
+      "main": [
+        [
+          {
+            "node": "Compute Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Analytics": {
+      "main": [
+        [
+          {
+            "node": "Sheets Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets Failed?": {
+      "main": [
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "2TAW0cKnbsBp9ViG"
+  }
+}

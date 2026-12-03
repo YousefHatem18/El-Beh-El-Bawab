@@ -1,0 +1,630 @@
+{
+  "name": "Bawab Demo Reset",
+  "nodes": [
+    {
+      "id": "ffeb0d51-6f83-43b6-be28-c110c621fc62",
+      "name": "Run Demo Reset",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0d7854d9-f75f-40e0-be57-1b595553c857",
+      "name": "Clear Maintenance",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "clear",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "maintenance",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "3648990f-7151-4f28-a363-80d641045bbf",
+      "name": "Seed Maintenance Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const now = Date.now(); const H = 3600000;\nconst rows = [[\"T1793876965001\", \"R-101\", \"تسريب مية في الحمام\", \"plumbing\", \"medium\", \"done\", 672, 20], [\"T1793876965002\", \"R-102\", \"النور بيقطع في الشقة كل شوية\", \"electricity\", \"low\", \"done\", 648, 30], [\"T1793876965003\", \"R-103\", \"الأسانسير واقف خالص\", \"elevator\", \"urgent\", \"done\", 600, 12], [\"T1793876965004\", \"R-104\", \"السلم محتاج تنضيف\", \"cleaning\", \"low\", \"done\", 552, 48], [\"T1793876965005\", \"R-105\", \"مية سخنة مفيش في المطبخ\", \"plumbing\", \"medium\", \"done\", 504, 26], [\"T1793876965006\", \"R-106\", \"ريحة غاز في المدخل\", \"other\", \"urgent\", \"done\", 456, 8], [\"T1793876965007\", \"R-107\", \"كابل مكشوف في السلم خطر\", \"electricity\", \"urgent\", \"in_progress\", 408], [\"T1793876965008\", \"R-108\", \"الأسانسير بيعمل صوت غريب\", \"elevator\", \"medium\", \"in_progress\", 360], [\"T1793876965009\", \"R-109\", \"زبالة متراكمة عند الباب\", \"cleaning\", \"medium\", \"done\", 312, 36], [\"T1793876965010\", \"R-110\", \"المواسير بتصوّت بالليل\", \"plumbing\", \"urgent\", \"in_progress\", 264], [\"T1793876965011\", \"R-111\", \"باب الأسانسير بيقفل بصعوبة\", \"elevator\", \"medium\", \"open\", 216], [\"T1793876965012\", \"R-112\", \"جرس الباب مش شغال\", \"other\", \"low\", \"open\", 192], [\"T1793876965013\", \"R-113\", \"عداد الكهربا بيفصل\", \"electricity\", \"medium\", \"open\", 144], [\"T1793876965014\", \"R-114\", \"زرار الأسانسير بايظ في الدور التاني\", \"elevator\", \"low\", \"open\", 96], [\"T1793876965015\", \"R-115\", \"الحوض مسدود والمية طالعة\", \"plumbing\", \"urgent\", \"open\", 24]];\nreturn rows.map(r => ({ json: { ticket_id: r[0], resident_id: r[1], description: r[2], category: r[3], priority: r[4], status: r[5], created_at: new Date(now - r[6]*H).toISOString(), updated_at: r[7] !== undefined ? new Date(now - (r[6]-r[7])*H).toISOString() : '', escalated: 'no' } }));"
+      }
+    },
+    {
+      "id": "577265b6-9b9f-4ff2-9c80-d2a5af32592b",
+      "name": "Write Maintenance",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "maintenance",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "resident_id": "={{ $json.resident_id }}",
+            "description": "={{ $json.description }}",
+            "category": "={{ $json.category }}",
+            "priority": "={{ $json.priority }}",
+            "status": "={{ $json.status }}",
+            "created_at": "={{ $json.created_at }}",
+            "updated_at": "={{ $json.updated_at }}",
+            "escalated": "={{ $json.escalated }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resident_id",
+              "displayName": "resident_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated",
+              "displayName": "escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "7a4cd7cf-f837-4203-bc34-97e08c7c17d8",
+      "name": "Clear Announcements",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "clear",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "announcements",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "0e700435-c90c-43c4-89f4-9f0a7bc0ad92",
+      "name": "Seed Announcements Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const now = Date.now(); const H = 3600000;\nconst rows = [[\"A1793877000001\", \"صيانة الأسانسير\", \"هيتم صيانة الأسانسير يوم الخميس من 10 صباحاً لـ 1 ظهراً.\", 8], [\"A1793877000002\", \"قطع المية\", \"المية هتتقطع بكرة من 9 الصبح لـ 12 الظهر بسبب تنضيف الخزان.\", 24], [\"A1793877000003\", \"تحديث الإنتركم\", \"تم تحديث نظام الإنتركم في العمارة بالكامل.\", 72], [\"A1793877000004\", \"مواعيد الزبالة\", \"الزبالة بتتجمع يومياً من 7 لـ 9 الصبح من على الأبواب.\", 120], [\"A1793877000005\", \"دهان المدخل\", \"هيتم دهان مدخل العمارة الأسبوع الجاي، ممنوع الوقوف في المدخل يوم الدهان.\", 168], [\"A1793877000006\", \"تنبيه أمان\", \"لو سمحتوا متسيبوش باب العمارة مفتوح بالليل.\", 240], [\"A1793877000007\", \"دفع الصيانة الشهرية\", \"فكروا إن صيانة الشهر مستحقة قبل يوم 10.\", 336], [\"A1793877000008\", \"مبيدات الصراصير\", \"رش المداخل والسلالم هيتم يوم السبت الصبح.\", 480]];\nreturn rows.map(r => ({ json: { ann_id: r[0], title: r[1], body: r[2], created_at: new Date(now - r[3]*H).toISOString() } }));"
+      }
+    },
+    {
+      "id": "9ee7f3c4-5562-4e35-bc80-d9615bc67043",
+      "name": "Write Announcements",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "announcements",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ann_id": "={{ $json.ann_id }}",
+            "title": "={{ $json.title }}",
+            "body": "={{ $json.body }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ann_id",
+              "displayName": "ann_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "f4b1518e-9295-459d-94c3-84a3719a81b1",
+      "name": "Clear Ratings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "operation": "clear",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ratings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "81408160-34a2-4ae6-b913-757ca0167552",
+      "name": "Seed Ratings Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const now = Date.now(); const H = 3600000;\nconst rows = [[\"RA1793877100001\", \"R-101\", \"doorman\", 5, \"محترم وسريع\", 6], [\"RA1793877100002\", \"R-102\", \"service\", 4, \"الصيانة جت في نفس اليوم\", 20], [\"RA1793877100003\", \"R-103\", \"doorman\", 4, \"\", 40], [\"RA1793877100004\", \"R-104\", \"service\", 5, \"ممتازة\", 60], [\"RA1793877100005\", \"R-105\", \"doorman\", 3, \"أحياناً بيتأخر في الرد بالليل\", 84], [\"RA1793877100006\", \"R-106\", \"service\", 4, \"\", 108], [\"RA1793877100007\", \"R-107\", \"doorman\", 5, \"شاطر جداً\", 132], [\"RA1793877100008\", \"R-108\", \"service\", 3, \"الخدمة كويسة بس بتتأخر أحياناً\", 156], [\"RA1793877100009\", \"R-109\", \"doorman\", 4, \"\", 180], [\"RA1793877100010\", \"R-110\", \"service\", 2, \"بلاغي اتاخد رد عليه بعد يومين\", 204], [\"RA1793877100011\", \"R-111\", \"doorman\", 5, \"\", 228], [\"RA1793877100012\", \"R-112\", \"service\", 4, \"نضافة السلم تحسنت\", 252], [\"RA1793877100013\", \"R-113\", \"doorman\", 2, \"مش بيرد على الجرس بالليل\", 276], [\"RA1793877100014\", \"R-114\", \"service\", 5, \"\", 300], [\"RA1793877100015\", \"R-115\", \"doorman\", 4, \"مؤدب\", 324], [\"RA1793877100016\", \"R-116\", \"service\", 3, \"\", 348], [\"RA1793877100017\", \"R-117\", \"doorman\", 5, \"بيساعد كبار السن دايماً\", 372], [\"RA1793877100018\", \"R-118\", \"service\", 4, \"\", 396], [\"RA1793877100019\", \"R-101\", \"service\", 3, \"التصليح اشتغل بس اتأخر\", 420], [\"RA1793877100020\", \"R-102\", \"doorman\", 4, \"\", 444], [\"RA1793877100021\", \"R-103\", \"service\", 1, \"البلاغ اتقفل من غير ما يتصلح\", 468], [\"RA1793877100022\", \"R-104\", \"doorman\", 3, \"\", 492], [\"RA1793877100023\", \"R-105\", \"service\", 5, \"السباك كان محترف\", 516], [\"RA1793877100024\", \"R-106\", \"doorman\", 4, \"\", 540], [\"RA1793877100025\", \"R-107\", \"service\", 4, \"\", 600], [\"RA1793877100026\", \"R-108\", \"doorman\", 2, \"سايب الأدوات في السلم\", 672]];\nreturn rows.map(r => ({ json: { rating_id: r[0], resident_id: r[1], target: r[2], stars: r[3], comment: r[4], created_at: new Date(now - r[5]*H).toISOString() } }));"
+      }
+    },
+    {
+      "id": "72d6036d-1af3-42d0-9022-58ab1d0305ca",
+      "name": "Write Ratings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "operation": "append",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ratings",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "rating_id": "={{ $json.rating_id }}",
+            "resident_id": "={{ $json.resident_id }}",
+            "target": "={{ $json.target }}",
+            "stars": "={{ $json.stars }}",
+            "comment": "={{ $json.comment }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "rating_id",
+              "displayName": "rating_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resident_id",
+              "displayName": "resident_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "target",
+              "displayName": "target",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stars",
+              "displayName": "stars",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "comment",
+              "displayName": "comment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "title": "notifications",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        240
+      ],
+      "name": "Create Notifications Tab",
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "notifications",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        240
+      ],
+      "name": "Clear Notifications",
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Run Demo Reset": {
+      "main": [
+        [
+          {
+            "node": "Clear Maintenance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Maintenance": {
+      "main": [
+        [
+          {
+            "node": "Seed Maintenance Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed Maintenance Data": {
+      "main": [
+        [
+          {
+            "node": "Write Maintenance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Maintenance": {
+      "main": [
+        [
+          {
+            "node": "Clear Announcements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Announcements": {
+      "main": [
+        [
+          {
+            "node": "Seed Announcements Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed Announcements Data": {
+      "main": [
+        [
+          {
+            "node": "Write Announcements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Announcements": {
+      "main": [
+        [
+          {
+            "node": "Clear Ratings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Ratings": {
+      "main": [
+        [
+          {
+            "node": "Seed Ratings Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed Ratings Data": {
+      "main": [
+        [
+          {
+            "node": "Write Ratings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Ratings": {
+      "main": [
+        [
+          {
+            "node": "Create Notifications Tab",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Clear Notifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
