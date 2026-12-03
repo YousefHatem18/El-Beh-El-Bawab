@@ -1,0 +1,117 @@
+{
+  "name": "Bawab M7-04 - Ratings Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "bawab/ratings/summary",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "7f148749-81d2-443c-ba6b-3389d99b1480",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheetWithinDocument",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ratings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b1f67081-5bec-42d8-9c39-48e4516b608b",
+      "name": "Get Ratings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => Object.keys(r).length > 0);\nconst totals = {};\nfor (const r of rows) {\n  const key = String(r.target || '').trim();\n  if (!key) continue;\n  const score = Number(r.stars);\n  if (!totals[key]) totals[key] = { total: 0, count: 0 };\n  if (!isNaN(score)) { totals[key].total += score; totals[key].count += 1; }\n}\nconst averages = {};\nfor (const key of Object.keys(totals)) {\n  const { total, count } = totals[key];\n  averages[key] = count ? Math.round((total / count) * 100) / 100 : null;\n}\nconst latest = rows\n  .filter(r => String(r.comment || '').trim())\n  .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))\n  .slice(0, 5)\n  .map(r => ({ target: r.target, stars: Number(r.stars), comment: r.comment, created_at: r.created_at }));\nreturn [{ json: { ok: true, message: 'Done', data: { averages, latest_comments: latest, total_ratings: rows.length } } }];"
+      },
+      "id": "f25d9de7-e070-4a9e-9bde-c89adc68808d",
+      "name": "Calc Averages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "8331aeb3-6959-41b3-9434-80aead58e1fd",
+      "name": "Reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Ratings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ratings": {
+      "main": [
+        [
+          {
+            "node": "Calc Averages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calc Averages": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {}
+}
