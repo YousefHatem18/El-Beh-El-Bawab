@@ -1,0 +1,596 @@
+{
+  "info": {
+    "_postman_id": "bawab-person3-collection",
+    "name": "Bawab Person 3 - Maintenance, Announcements, Ratings",
+    "description": "The 7 Person 3 webhook endpoints. Set the collection variables BASE_URL (e.g. https://YOUR-N8N-HOST/webhook) and BAWAB_KEY (the secret from your vault) before running. Response contract: { ok, message, data }. Negative folder shows 403/validation/not-found behavior.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "https://YOUR-N8N-HOST/webhook"
+    },
+    {
+      "key": "BAWAB_KEY",
+      "value": "PASTE_YOUR_BAWAB_KEY_HERE"
+    }
+  ],
+  "item": [
+    {
+      "name": "Endpoints",
+      "item": [
+        {
+          "name": "M3-01 Report maintenance (AI)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/report",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "report"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"description\": \"النور قطع في السلم من امبارح والعمارة تقيلة\"\n}"
+            },
+            "description": "Gemini classifies category + priority. Validation: resident_id <=50 chars, description 5-500. Dedupe: same description for same resident within 1h is rejected. Rate limit: 5/hour per resident."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
+                  "pm.test('has ticket + classification', () => { const d = pm.response.json().data; pm.expect(d.ticket_id).to.match(/^T/); pm.expect(['electricity','plumbing','elevator','cleaning','other']).to.include(d.category); pm.expect(['urgent','medium','low']).to.include(d.priority); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-02 List tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance"
+              ]
+            },
+            "description": "All tickets, newest first. Optional ?resident_id= filter."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
+                  "pm.test('tickets array', () => pm.expect(pm.response.json().data.tickets).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-02 List tickets (one resident)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance?resident_id=R001",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance"
+              ],
+              "query": [
+                {
+                  "key": "resident_id",
+                  "value": "R001"
+                }
+              ]
+            },
+            "description": "Filtered by resident_id."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M3-03 Update ticket status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/status",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_id\": \"T-PASTE-A-REAL-TICKET-ID\",\n  \"status\": \"in_progress\"\n}"
+            },
+            "description": "status must be one of: open, in_progress, done. Unknown ticket_id returns ok:false 'Ticket not found'. Copy a real ticket_id from M3-01 or M3-02 first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answered', () => { const j = pm.response.json(); pm.expect(j).to.have.property('ok'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M7-01 Create announcement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/announcements/create",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "announcements",
+                "create"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"صيانة الأسانسير يوم الجمعة\",\n  \"body\": \"الأسانسير هيتعمله صيانة من 10 لـ 12 الظهر.\"\n}"
+            },
+            "description": "Validation: title 3-120 chars, body 3-1000."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M7-02 List announcements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/announcements",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "announcements"
+              ]
+            },
+            "description": "Newest first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
+                  "pm.test('announcements array', () => pm.expect(pm.response.json().data.announcements).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M7-03 Submit rating",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/ratings",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "ratings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"target\": \"doorman\",\n  \"stars\": 5,\n  \"comment\": \"البواب محترم وسريع\"\n}"
+            },
+            "description": "target: doorman | service. stars: integer 1-5. comment <=500. Dedupe: same rating within 10 min rejected. Rate limit: 5/hour per resident."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M7-04 Ratings summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/ratings/summary",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "ratings",
+                "summary"
+              ]
+            },
+            "description": "Averages per target, last 5 comments, total count."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok:true', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); });",
+                  "pm.test('summary shape', () => { const d = pm.response.json().data; pm.expect(d).to.have.property('averages'); pm.expect(d.latest_comments).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Negative tests",
+      "item": [
+        {
+          "name": "NEG - no key (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/announcements",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "announcements"
+              ]
+            },
+            "description": "Remove the X-Bawab-Key header or set BAWAB_KEY empty: n8n Header Auth rejects with 403 before the workflow runs."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 rejected', () => pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG - bad status value",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/status",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_id\": \"T1\",\n  \"status\": \"banana\"\n}"
+            },
+            "description": "Value outside the allowlist: ok:false, message 'status must be one of: open, in_progress, done'."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ok:false with message', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG - stars out of range",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/ratings",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "ratings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resident_id\": \"R001\",\n  \"target\": \"doorman\",\n  \"stars\": 9,\n  \"comment\": \"\"\n}"
+            },
+            "description": "ok:false, message 'stars must be an integer from 1 to 5'."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ok:false with message', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NEG - ticket not found",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Bawab-Key",
+                "value": "{{BAWAB_KEY}}",
+                "description": "Secret webhook key (Header Auth credential in n8n)"
+              },
+              {
+                "key": "ngrok-skip-browser-warning",
+                "value": "1",
+                "description": "Only needed while the host is ngrok"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/bawab/maintenance/status",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "bawab",
+                "maintenance",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_id\": \"T_DOES_NOT_EXIST\",\n  \"status\": \"done\"\n}"
+            },
+            "description": "ok:false, message 'Ticket not found'."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ok:false with message', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
