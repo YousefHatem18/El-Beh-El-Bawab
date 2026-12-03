@@ -56,6 +56,8 @@
 <h2>الرد</h2>
 <pre id="out">...</pre>
 <script>
+// Local config: paste your Bawab webhook key here (from your vault).
+const BAWAB_KEY = "PASTE_YOUR_BAWAB_KEY_HERE";
 function val(id){ return document.getElementById(id).value.trim(); }
 async function send(method, path, body){
   const base = document.getElementById('base').value.replace(/\/+$/,'');
@@ -64,9 +66,10 @@ async function send(method, path, body){
   try {
     const res = await fetch(base + path, {
       method,
-      headers: Object.assign({'ngrok-skip-browser-warning':'1'}, body ? {'Content-Type':'application/json'} : {}),
+      headers: Object.assign({'ngrok-skip-browser-warning':'1','X-Bawab-Key':BAWAB_KEY}, body ? {'Content-Type':'application/json'} : {}),
       body: body ? JSON.stringify(body) : undefined
     });
+    if (res.status === 403) { out.textContent = '403 - المفتاح ناقص أو غلط. راجع BAWAB_KEY في أول السكربت، والـ Header Auth في n8n.'; return; }
     let json; try { json = await res.json(); } catch(_) { out.textContent = res.status + '\n(الرد مش JSON: اتأكد إن الـ workflow متفعل)'; return; }
     out.textContent = res.status + '\n' + JSON.stringify(json, null, 2);
   } catch(e){ out.textContent = 'ERROR: ' + e.message; }
