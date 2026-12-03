@@ -2,41 +2,55 @@
   "name": "Bawab M7-01 - Create Announcement",
   "nodes": [
     {
+      "name": "Webhook",
+      "webhookId": "9b058030-7356-4dd0-9f05-4cd3e4c71413",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        144
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "bawab/announcements/create",
         "responseMode": "responseNode",
         "options": {
           "allowedOrigins": "*"
-        }
+        },
+        "authentication": "headerAuth"
       },
-      "id": "8cfe9c2f-c9d1-4569-9f4c-7f0d4f302d7a",
-      "name": "Webhook",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        0,
-        0
-      ]
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PASTE_YOUR_BAWAB_KEY_HERE",
+          "name": "PASTE_YOUR_BAWAB_KEY_HERE"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst title = String(body.title || '').trim();\nconst text = String(body.body || '').trim();\nif (!title || !text) {\n  return [{ json: { ok: false, message: 'title and body are required', data: null } }];\n}\nreturn [{ json: { ok: true, ann_id: 'A' + Date.now(), title, body: text, created_at: new Date().toISOString() } }];"
-      },
-      "id": "f2c6f426-9e97-4a7b-b031-f5362e5668f6",
       "name": "Check Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
-        0
-      ]
+        -480,
+        144
+      ],
+      "parameters": {
+        "jsCode": "const body = ($('Webhook').first().json.body) || {};\nconst title = String(body.title || '').trim();\nconst text = String(body.body || '').trim();\nif (title.length < 3 || title.length > 120) {\n  return [{ json: { ok: false, message: 'title must be between 3 and 120 characters', data: null } }];\n}\nif (text.length < 3 || text.length > 1000) {\n  return [{ json: { ok: false, message: 'body must be between 3 and 1000 characters', data: null } }];\n}\nreturn [{ json: { ok: true, ann_id: 'A' + Date.now(), title, body: text, created_at: new Date().toISOString() } }];"
+      }
     },
     {
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        144
+      ],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
+            "leftValue": "",
             "typeValidation": "loose",
             "version": 2
           },
@@ -52,24 +66,24 @@
             }
           ],
           "combinator": "and"
-        }
-      },
-      "id": "9a74a418-fa58-4a4f-a6ee-1bf25d7d1f7c",
-      "name": "Input OK?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        480,
-        0
-      ]
+        },
+        "options": {}
+      }
     },
     {
+      "name": "Save Announcement",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        0,
+        0
+      ],
       "parameters": {
-        "resource": "sheetWithinDocument",
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1UNCz6yxX8zQvo0qhMJztyHGsL7m62NoGfr3kdA4Rwxs",
           "mode": "id"
         },
         "sheetName": {
@@ -125,59 +139,71 @@
             }
           ]
         },
-        "options": {}
+        "options": {},
+        "authentication": "serviceAccount"
       },
-      "id": "779dc6d1-27c6-4cf3-811d-7bc5d4cb3c5f",
-      "name": "Save Announcement",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.2,
-      "position": [
-        720,
-        -140
-      ]
+      "credentials": {
+        "googleApi": {
+          "id": "FdvIcitk3vKof5MP",
+          "name": "Bawab Google Sheets"
+        }
+      }
     },
     {
-      "parameters": {
-        "jsCode": "const row = $('Check Input').first().json;\nreturn [{ json: { ok: true, message: 'Done', data: { ann_id: row.ann_id } } }];"
-      },
-      "id": "73301e5c-7a58-435b-888e-5253b49d911a",
       "name": "Format Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        -140
-      ]
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const row = $('Check Input').first().json;\nreturn [{ json: { ok: true, message: 'Done', data: { ann_id: row.ann_id } } }];"
+      }
     },
     {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json }}",
-        "options": {}
-      },
-      "id": "070c09a5-9856-4235-8a0b-0f45d9d0cbc8",
       "name": "Reply OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1200,
-        -140
-      ]
-    },
-    {
+        480,
+        0
+      ],
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ $json }}",
         "options": {}
-      },
-      "id": "277fd6b0-e593-437e-b7c6-1d0ab5429a09",
+      }
+    },
+    {
       "name": "Reply Error",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        720,
-        140
-      ]
+        0,
+        288
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Reply Error 500",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        448
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, message: \"Something went wrong\", data: null }) }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
     }
   ],
   "connections": {
@@ -229,6 +255,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Reply Error 500",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -245,8 +278,8 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
-  "pinData": {}
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "2TAW0cKnbsBp9ViG"
+  }
 }
