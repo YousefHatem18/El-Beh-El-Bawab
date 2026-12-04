@@ -1,5 +1,5 @@
 import { apiFetch, uploadFile } from "../api.js";
-import { dynamicFieldLabel, esc, formatDynamicFieldValue, showConfirmDialog, showToast } from "../ui.js";
+import { dynamicFieldLabel, esc, formatDynamicFieldValue, showToast } from "../ui.js";
 
 const QUICK_TEMPLATES = [
   {
@@ -63,30 +63,26 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
   let aiMessages = [
     {
       role: "assistant",
-      content:
-        "أهلاً بحضرتك يا فندم! أنا عم عبد السميع الذكي. احكيلي بالعامية المصرية (أو بالإنجليزي) محتاج إيه النهارده — مثلاً تغيير أنبوبة، طلبات سوبر ماركت، صيدلية، أو سباكة — وهسألك لو في حاجة ناقصة وأجهزلك الطلب عشان تراجعه وتأكده.",
+      content: "أهلاً! قولي محتاج إيه (اكتب أو اضغط المايك). ولما الطلب يجهز قول «أكد» وأنا أنشره.",
     },
   ];
   let aiExtracted = null;
   let aiMissing = [];
   let aiReady = false;
   let aiLoading = false;
+  let recorder = null;
+  let recStream = null;
+  let recording = false;
+  let transcribing = false;
 
   function draw() {
     container.innerHTML = `
       <div class="space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">إنشاء طلب خدمة جديد</h1>
-            <p class="text-xs text-stone-500">اختر التحدث مع المساعد الذكي أو تعبئة النموذج التفصيلي مباشرة</p>
-          </div>
-          <div class="flex bg-white p-1 rounded-2xl border border-cream-300 shadow-xs text-xs font-extrabold">
-            <button type="button" id="mode-ai-btn" class="px-4 py-2 rounded-xl transition ${mode === "ai" ? "burgundy-grad text-white" : "text-stone-600"}">
-              المساعد الذكي (AI)
-            </button>
-            <button type="button" id="mode-form-btn" class="px-4 py-2 rounded-xl transition ${mode === "form" ? "burgundy-grad text-white" : "text-stone-600"}">
-              النموذج التقليدي
-            </button>
+        <div class="flex items-center justify-between gap-3">
+          <h1 class="text-xl sm:text-2xl font-black text-stone-900">طلب جديد</h1>
+          <div class="flex bg-white p-1 rounded-xl border border-cream-300 text-xs font-bold">
+            <button type="button" id="mode-ai-btn" class="px-4 py-2 rounded-lg ${mode === "ai" ? "burgundy-grad text-white" : "text-stone-600"}">المساعد</button>
+            <button type="button" id="mode-form-btn" class="px-4 py-2 rounded-lg ${mode === "form" ? "burgundy-grad text-white" : "text-stone-600"}">نموذج</button>
           </div>
         </div>
 
@@ -236,30 +232,16 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
           </form>
         </div>
 
-        <!-- Apartment Info Sidebar -->
-        <div class="lg:col-span-4 space-y-4">
-          <div class="glass-card rounded-3xl p-5 space-y-3">
-            <h3 class="font-black text-sm text-burgundy-900">بيانات موقع التوصيل التلقائية</h3>
-            <div class="bg-cream-50 rounded-2xl p-3.5 text-xs space-y-1.5 border border-cream-200">
-              <div><strong>الساكن:</strong> ${esc(user.full_name)}</div>
-              <div><strong>الشقة:</strong> ${esc(user.profile?.apartment_number || "غير محددة")}</div>
-              <div><strong>الدور:</strong> ${esc(user.profile?.floor_number ?? "-")}</div>
-            </div>
-            <p class="text-[11px] text-stone-500">لا يظهر رقم هاتفك الشخصي في العروض العامة لحماية خصوصيتك.</p>
-          </div>
-          <div class="burgundy-grad text-white rounded-3xl p-5 space-y-2.5">
-            <div class="font-black text-sm text-gold-300">هل تفضل الكتابة بالعامية؟</div>
-            <p class="text-xs text-cream-200">استخدم المساعد الذكي ليحول كلامك الطبيعي إلى طلب منظم ويسألك عن التفاصيل الناقصة قبل النشر.</p>
-            <button type="button" id="switch-to-ai-side" class="w-full py-2 rounded-xl gold-shimmer text-burgundy-900 font-extrabold text-xs">تبديل للمساعد الذكي</button>
+        <div class="lg:col-span-4">
+          <div class="glass-card rounded-2xl p-5 space-y-2 text-sm">
+            <h3 class="font-black text-stone-900">عنوان التوصيل</h3>
+            <div>${esc(user.full_name)}</div>
+            <div class="text-stone-600">${esc(user.profile?.apartment_number || "شقة غير محددة")} • الدور ${esc(user.profile?.floor_number ?? "-")}</div>
           </div>
         </div>
       </div>
     `;
 
-    el.querySelector("#switch-to-ai-side").onclick = () => {
-      mode = "ai";
-      draw();
-    };
     el.querySelector("#rf-cat").onchange = (e) => {
       selectedSlug = e.target.value;
       renderFormMode(el);
@@ -331,138 +313,158 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
     el.querySelector("#save-draft-btn").onclick = () => submitTraditional(false);
   }
 
+  function stopStream() {
+    if (recStream) recStream.getTracks().forEach((t) => t.stop());
+    recStream = null;
+  }
+
+  async function startRecording(el, sendMsg) {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      showToast("المتصفح مش بيدعم التسجيل الصوتي", "اكتب طلبك بدلاً من ذلك.", "warning");
+      return;
+    }
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      showToast("مفيش صلاحية للمايك", "اسمح للمتصفح باستخدام الميكروفون.", "error");
+      return;
+    }
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+    const chunks = [];
+    recorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = async () => {
+      stopStream();
+      recording = false;
+      const type = recorder.mimeType || "audio/webm";
+      const blob = new Blob(chunks, { type });
+      if (blob.size < 1500) {
+        renderAiMode(el);
+        showToast("التسجيل قصير جداً", "اضغط المايك وتكلم ثانيتين على الأقل.", "warning");
+        return;
+      }
+      transcribing = true;
+      renderAiMode(el);
+      try {
+        const fd = new FormData();
+        fd.append("audio", blob, `voice.${type.includes("mp4") ? "m4a" : "webm"}`);
+        const out = await uploadFile("/ai/assistant/transcribe?language=ar", fd);
+        transcribing = false;
+        await sendMsg(out.text);
+      } catch (err) {
+        transcribing = false;
+        renderAiMode(el);
+        showToast("تعذر تحويل الصوت", err.message, "error");
+      }
+    };
+    recorder.start();
+    recording = true;
+    renderAiMode(el);
+  }
+
   function renderAiMode(el) {
+    const showPreview = !!aiExtracted;
     el.innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Conversation Column -->
-        <div class="lg:col-span-7 glass-card rounded-3xl overflow-hidden flex flex-col min-h-[560px]">
-          <div class="burgundy-grad text-white p-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <img src="/assets/logo.svg" class="w-10 h-10 rounded-xl border border-gold-400/50" alt="AI" />
-              <div>
-                <div class="font-black text-sm sm:text-base">عم عبد السميع الذكي (مساعد الطلبات)</div>
-                <div class="text-[11px] text-gold-200">يفهم العامية المصرية والإنجليزية • لا ينشر بدون تأكيدك</div>
-              </div>
-            </div>
-            <button id="ai-reset-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">محادثة جديدة</button>
+      <div class="grid grid-cols-1 ${showPreview ? "lg:grid-cols-12" : ""} gap-5 max-w-5xl mx-auto">
+        <div class="${showPreview ? "lg:col-span-7" : ""} glass-card rounded-2xl overflow-hidden flex flex-col min-h-[520px]">
+          <div class="px-4 py-3 border-b border-cream-200 flex items-center justify-between">
+            <div class="font-black text-sm text-stone-900">عم عبد السميع</div>
+            <button id="ai-reset-btn" type="button" class="text-xs font-bold text-stone-500 hover:text-burgundy-700">محادثة جديدة</button>
           </div>
 
-          <!-- Examples -->
-          <div class="bg-cream-50 border-b border-cream-200 px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-xs">
-            <span class="font-bold text-stone-500 whitespace-nowrap">جرب:</span>
-            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="يا عم أنا محتاج حد يغيرلي أنبوبة البوتاجاز النهارده.">تغيير أنبوبة البوتاجاز</button>
-            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="عايز حد يجيبلي طلبات من السوبر ماركت، لبن وبيض وعيش.">طلبات سوبر ماركت</button>
-            <button type="button" class="ai-chip whitespace-nowrap px-3 py-1.5 rounded-xl bg-white border border-cream-300 hover:border-burgundy-500 font-semibold" data-msg="I need someone to wash my car in parking spot 4 tomorrow morning.">English Car Wash</button>
-          </div>
-
-          <!-- Messages -->
-          <div id="ai-msgs-box" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[380px] bg-cream-50/50">
+          <div id="ai-msgs-box" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[420px] bg-cream-50">
             ${aiMessages
               .map((m) =>
                 m.role === "user"
-                  ? `<div class="flex justify-end"><div class="bg-burgundy-700 text-white rounded-2xl rounded-tr-xs px-4 py-2.5 text-xs sm:text-sm max-w-md shadow-xs whitespace-pre-line">${esc(m.content)}</div></div>`
-                  : `<div class="flex justify-start"><div class="bg-white border border-cream-300 text-stone-800 rounded-2xl rounded-tl-xs px-4 py-3 text-xs sm:text-sm max-w-lg shadow-xs whitespace-pre-line leading-relaxed">${esc(m.content)}</div></div>`
+                  ? `<div class="flex justify-end"><div class="bg-burgundy-700 text-white rounded-2xl px-4 py-2.5 text-sm max-w-md whitespace-pre-line">${esc(m.content)}</div></div>`
+                  : `<div class="flex justify-start"><div class="bg-white border border-cream-200 text-stone-800 rounded-2xl px-4 py-2.5 text-sm max-w-md whitespace-pre-line leading-relaxed">${esc(m.content)}</div></div>`
               )
               .join("")}
             ${
-              aiLoading
-                ? `<div class="flex items-center gap-2 text-xs text-burgundy-800 font-bold p-2"><span class="w-2 h-2 rounded-full bg-burgundy-700 animate-bounce"></span><span>المساعد الذكي يحلل طلبك...</span></div>`
+              aiLoading || transcribing
+                ? `<div class="text-xs text-stone-500 p-2">${transcribing ? "بحوّل الصوت لكلام..." : "بفكر..."}</div>`
                 : ""
             }
           </div>
 
-          <!-- Input -->
           <form id="ai-send-form" class="p-3 bg-white border-t border-cream-200 flex items-center gap-2">
-            <button id="ai-voice-btn" type="button" title="إدخال صوتي" class="px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-xs font-bold">تحدث</button>
-            <input id="ai-input" type="text" required placeholder="اكتب طلبك أو أجب على سؤال المساعد..." class="flex-1 rounded-xl border border-cream-300 px-4 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
-            <button type="submit" ${aiLoading ? "disabled" : ""} class="px-5 py-2.5 rounded-xl burgundy-grad text-white font-extrabold text-sm hover:opacity-95 disabled:opacity-50">إرسال</button>
+            <button id="ai-voice-btn" type="button" ${aiLoading || transcribing ? "disabled" : ""} title="${recording ? "إيقاف وإرسال" : "تحدث"}" class="w-11 h-11 shrink-0 rounded-full border border-cream-300 bg-cream-100 hover:bg-cream-200 flex items-center justify-center disabled:opacity-50 ${recording ? "mic-rec" : ""}">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            </button>
+            <input id="ai-input" type="text" required ${recording ? "disabled" : ""} placeholder="${recording ? "بسمعك... اضغط المايك تاني للإرسال" : "اكتب طلبك..."}" class="flex-1 rounded-xl border border-cream-300 px-4 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
+            <button type="submit" ${aiLoading || recording || transcribing ? "disabled" : ""} class="px-5 py-2.5 rounded-xl burgundy-grad text-white font-bold text-sm disabled:opacity-50">إرسال</button>
           </form>
         </div>
 
-        <!-- Structured Preview & Confirmation Column -->
-        <div class="lg:col-span-5 space-y-4">
-          <div class="glass-card rounded-3xl p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-cream-200 pb-3">
-              <h3 class="font-black text-sm sm:text-base text-burgundy-900">معاينة الطلب المستخرج</h3>
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${aiReady ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
-                ${aiExtracted ? (aiReady ? "جاهز للتأكيد" : "بانتظار توضيحات") : "في انتظار رسالتك"}
-              </span>
-            </div>
-
-            ${
-              !aiExtracted
-                ? `<div class="text-xs text-stone-500 py-8 text-center">اكتب طلبك في المحادثة وسيقوم المساعد الذكي بتحويله هنا إلى طلب منظم قابل للتعديل قبل النشر.</div>`
-                : `
-                ${
-                  aiMissing.length
-                    ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs space-y-1">
-                        <div class="font-extrabold text-amber-900">معلومات ناقصة (أجب عنها في الشات أو عدّلها بالأسفل):</div>
-                        <ul class="list-disc pr-4 text-amber-800">${aiMissing.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-                      </div>`
-                    : ""
-                }
-                <div class="space-y-3 text-xs">
-                  <div>
-                    <label class="block font-bold text-stone-700 mb-1">الفئة</label>
-                    <select id="prev-cat" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white font-bold">
-                      ${categories.map((c) => `<option value="${esc(c.slug)}" ${c.slug === aiExtracted.category_slug ? "selected" : ""}>${esc(c.name_ar)}</option>`).join("")}
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block font-bold text-stone-700 mb-1">عنوان الطلب</label>
-                    <input id="prev-title" type="text" value="${esc(aiExtracted.title || "")}" class="w-full rounded-xl border border-cream-300 px-3 py-2 font-bold" />
-                  </div>
-                  <div>
-                    <label class="block font-bold text-stone-700 mb-1">الوصف</label>
-                    <textarea id="prev-desc" rows="3" class="w-full rounded-xl border border-cream-300 px-3 py-2">${esc(aiExtracted.description || "")}</textarea>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <label class="block font-bold text-stone-700 mb-1">الاستعجال</label>
-                      <select id="prev-urg" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
-                        <option value="normal" ${aiExtracted.urgency === "normal" ? "selected" : ""}>عادي</option>
-                        <option value="urgent" ${aiExtracted.urgency === "urgent" ? "selected" : ""}>مستعجل</option>
-                        <option value="scheduled" ${aiExtracted.urgency === "scheduled" ? "selected" : ""}>بموعد</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class="block font-bold text-stone-700 mb-1">الموعد المفضل</label>
-                      <input id="prev-time" type="text" value="${esc(aiExtracted.preferred_datetime || "")}" placeholder="غير محدد" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <div>
-                      <label class="block font-bold text-stone-700 mb-1">ميزانية تقديرية</label>
-                      <input id="prev-budget" type="number" min="0" value="${Number(aiExtracted.estimated_budget || 0)}" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
-                    </div>
-                    <div>
-                      <label class="block font-bold text-stone-700 mb-1">الدفع</label>
-                      <select id="prev-pay" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
-                        <option value="cash" ${aiExtracted.payment_method === "cash" ? "selected" : ""}>كاش</option>
-                        <option value="instapay" ${aiExtracted.payment_method === "instapay" ? "selected" : ""}>إنستا باي</option>
-                        <option value="wallet" ${aiExtracted.payment_method === "wallet" ? "selected" : ""}>محفظة</option>
-                      </select>
-                    </div>
-                  </div>
-                  ${
-                    Object.keys(aiExtracted.dynamic_fields || {}).length
-                      ? `<div class="bg-cream-50 border border-cream-300 rounded-xl p-2.5 space-y-1">
-                          <div class="font-bold text-burgundy-800">تفاصيل مستخرجة:</div>
-                          ${Object.entries(aiExtracted.dynamic_fields)
-                            .filter(([k, v]) => dynamicFieldLabel(categories, aiExtracted.category_slug, k) && formatDynamicFieldValue(v))
-                            .map(([k, v]) => `<div><span class="text-stone-500">${esc(dynamicFieldLabel(categories, aiExtracted.category_slug, k))}:</span> <strong>${esc(formatDynamicFieldValue(v))}</strong></div>`)
-                            .join("")}
-                        </div>`
-                      : ""
-                  }
-                  <button id="ai-publish-btn" type="button" class="w-full py-3 rounded-xl burgundy-grad text-white font-black text-sm shadow-md hover:opacity-95 transition">
-                    تأكيد ونشر الطلب لمقدمي الخدمة
-                  </button>
-                </div>
-              `
-            }
+        ${
+          !showPreview
+            ? ""
+            : `
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-3 h-fit">
+          <div class="flex items-center justify-between border-b border-cream-200 pb-3">
+            <h3 class="font-black text-sm text-stone-900">الطلب</h3>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${aiReady ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${aiReady ? "جاهز — قول «أكد»" : "ناقص بيانات"}</span>
           </div>
-        </div>
+          ${
+            aiMissing.length
+              ? `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900"><ul class="list-disc pr-4">${aiMissing.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`
+              : ""
+          }
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">الفئة</label>
+              <select id="prev-cat" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
+                ${categories.map((c) => `<option value="${esc(c.slug)}" ${c.slug === aiExtracted.category_slug ? "selected" : ""}>${esc(c.name_ar)}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">العنوان</label>
+              <input id="prev-title" type="text" value="${esc(aiExtracted.title || "")}" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
+            </div>
+            <div>
+              <label class="block font-bold text-stone-700 mb-1">الوصف</label>
+              <textarea id="prev-desc" rows="3" class="w-full rounded-xl border border-cream-300 px-3 py-2">${esc(aiExtracted.description || "")}</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-stone-700 mb-1">الاستعجال</label>
+                <select id="prev-urg" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
+                  <option value="normal" ${aiExtracted.urgency === "normal" ? "selected" : ""}>عادي</option>
+                  <option value="urgent" ${aiExtracted.urgency === "urgent" ? "selected" : ""}>مستعجل</option>
+                  <option value="scheduled" ${aiExtracted.urgency === "scheduled" ? "selected" : ""}>بموعد</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-stone-700 mb-1">الموعد</label>
+                <input id="prev-time" type="text" value="${esc(aiExtracted.preferred_datetime || "")}" placeholder="غير محدد" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
+              </div>
+              <div>
+                <label class="block font-bold text-stone-700 mb-1">الميزانية</label>
+                <input id="prev-budget" type="number" min="0" value="${Number(aiExtracted.estimated_budget || 0)}" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
+              </div>
+              <div>
+                <label class="block font-bold text-stone-700 mb-1">الدفع</label>
+                <select id="prev-pay" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white">
+                  <option value="cash" ${aiExtracted.payment_method === "cash" ? "selected" : ""}>كاش</option>
+                  <option value="instapay" ${aiExtracted.payment_method === "instapay" ? "selected" : ""}>إنستا باي</option>
+                  <option value="wallet" ${aiExtracted.payment_method === "wallet" ? "selected" : ""}>محفظة</option>
+                </select>
+              </div>
+            </div>
+            ${
+              Object.keys(aiExtracted.dynamic_fields || {}).length
+                ? `<div class="bg-cream-50 border border-cream-200 rounded-xl p-2.5 space-y-1">
+                    ${Object.entries(aiExtracted.dynamic_fields)
+                      .filter(([k, v]) => dynamicFieldLabel(categories, aiExtracted.category_slug, k) && formatDynamicFieldValue(v))
+                      .map(([k, v]) => `<div><span class="text-stone-500">${esc(dynamicFieldLabel(categories, aiExtracted.category_slug, k))}:</span> <strong>${esc(formatDynamicFieldValue(v))}</strong></div>`)
+                      .join("")}
+                  </div>`
+                : ""
+            }
+            <button id="ai-publish-btn" type="button" ${aiReady ? "" : "disabled"} class="w-full py-2.5 rounded-xl burgundy-grad text-white font-bold text-sm disabled:opacity-40">نشر الطلب</button>
+          </div>
+        </div>`
+        }
       </div>
     `;
 
@@ -470,7 +472,7 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
     if (msgsBox) msgsBox.scrollTop = msgsBox.scrollHeight;
 
     async function sendMsg(text) {
-      if (!text.trim() || aiLoading) return;
+      if (!text || !text.trim() || aiLoading) return;
       aiMessages.push({ role: "user", content: text.trim() });
       aiLoading = true;
       renderAiMode(el);
@@ -489,8 +491,13 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
         aiExtracted = res.extracted_request;
         aiMissing = res.missing_fields || [];
         aiReady = res.ready_for_confirmation;
+        if (res.published && res.request) {
+          showToast("تم نشر الطلب", "هتوصلك العروض قريباً.", "success");
+          navigate(`request:${res.request.id}`);
+          return;
+        }
       } catch (err) {
-        aiMessages.push({ role: "assistant", content: `عذراً حدث خطأ: ${err.message}` });
+        aiMessages.push({ role: "assistant", content: `حصل خطأ: ${err.message}` });
       } finally {
         aiLoading = false;
         renderAiMode(el);
@@ -504,9 +511,6 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
       inp.value = "";
       sendMsg(val);
     };
-    el.querySelectorAll(".ai-chip").forEach((c) => {
-      c.onclick = () => sendMsg(c.dataset.msg);
-    });
     el.querySelector("#ai-reset-btn").onclick = () => {
       aiSessionId = null;
       aiExtracted = null;
@@ -516,36 +520,18 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
       renderAiMode(el);
     };
 
-    // Voice input via Web Speech API if available
     el.querySelector("#ai-voice-btn").onclick = () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast("الإدخال الصوتي غير مدعوم في هذا المتصفح", "يمكنك الكتابة مباشرة بالعامية المصرية.", "warning");
-        return;
+      if (recording && recorder) {
+        recorder.stop();
+      } else {
+        startRecording(el, sendMsg);
       }
-      const rec = new SR();
-      rec.lang = "ar-EG";
-      rec.interimResults = false;
-      rec.onresult = (evt) => {
-        const transcript = evt.results?.[0]?.[0]?.transcript;
-        if (transcript) {
-          el.querySelector("#ai-input").value = transcript;
-          showToast("تم التقاط الصوت", transcript, "info");
-        }
-      };
-      rec.onerror = () => showToast("تعذر التقاط الصوت", "تأكد من صلاحية الميكروفون", "error");
-      rec.start();
     };
 
     const pubBtn = el.querySelector("#ai-publish-btn");
     if (pubBtn) {
       pubBtn.onclick = async () => {
-        const ok = await showConfirmDialog({
-          title: "تأكيد نشر الطلب",
-          message: "هل راجعت كل تفاصيل الطلب وتريد نشره الآن لاستقبال عروض مقدمي الخدمة؟",
-          confirmLabel: "نعم، انشر الطلب",
-        });
-        if (!ok) return;
+        pubBtn.disabled = true;
         try {
           const created = await apiFetch("/ai/assistant/publish", {
             method: "POST",
@@ -564,9 +550,10 @@ export function renderRequestCreate(container, state, initialMode = "ai", naviga
               payment_method: el.querySelector("#prev-pay").value,
             }),
           });
-          showToast("تم نشر الطلب بنجاح", "سيصلك إشعار عند وصول العروض.", "success");
+          showToast("تم نشر الطلب", "هتوصلك العروض قريباً.", "success");
           navigate(`request:${created.id}`);
         } catch (err) {
+          pubBtn.disabled = false;
           showToast("تعذر نشر الطلب", err.message, "error");
         }
       };

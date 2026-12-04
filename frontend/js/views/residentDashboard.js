@@ -5,23 +5,14 @@ export async function renderResidentDashboard(container, state, navigate) {
   const { user, activeBuildingId } = state;
   container.innerHTML = `
     <div class="space-y-6">
-      <!-- Welcome Hero Card -->
-      <div class="burgundy-grad text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-        <div class="space-y-2">
-          <div class="inline-flex items-center gap-2 bg-white/10 border border-gold-400/40 px-3 py-1 rounded-full text-xs font-bold text-gold-200">
-            ${iconSvg("home", "w-4 h-4")}
-            <span>${esc(user.profile?.apartment_number || "ساكن")} • الدور ${esc(user.profile?.floor_number ?? "-")}</span>
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-black">أهلاً بك يا ${esc(user.full_name)}</h1>
-          <p class="text-xs sm:text-sm text-cream-200">اطلب خدماتك اليومية في أقل من دقيقة وتابع العروض وحالة التنفيذ لحظة بلحظة.</p>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-stone-900">أهلاً ${esc(user.full_name)}</h1>
+          <p class="text-xs text-stone-500">${esc(user.profile?.apartment_number || "ساكن")} • الدور ${esc(user.profile?.floor_number ?? "-")}</p>
         </div>
-        <div class="flex flex-wrap gap-2.5">
-          <button data-nav="create-request:ai" class="px-5 py-3 rounded-2xl gold-shimmer text-burgundy-900 font-black text-sm shadow-lg hover:scale-[1.02] transition">
-            اطلب بالذكاء الاصطناعي
-          </button>
-          <button data-nav="create-request:form" class="px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-sm transition">
-            طلب خدمة جديد
-          </button>
+        <div class="flex gap-2">
+          <button data-nav="create-request:ai" class="px-5 py-2.5 rounded-xl burgundy-grad text-white font-extrabold text-sm">اطلب بالمساعد</button>
+          <button data-nav="create-request:form" class="px-5 py-2.5 rounded-xl bg-white border border-cream-300 text-stone-800 font-bold text-sm">نموذج عادي</button>
         </div>
       </div>
 
@@ -45,7 +36,7 @@ export async function renderResidentDashboard(container, state, navigate) {
 
         <div class="lg:col-span-4 space-y-5">
           <!-- Building Announcements Widget -->
-          <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-black text-sm text-burgundy-900">إعلانات العمارة</h3>
               <button data-nav="building" class="text-xs font-bold text-burgundy-700 hover:underline">عرض الكل</button>
@@ -54,7 +45,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           </div>
 
           <!-- Favorite Providers -->
-          <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="font-black text-sm text-burgundy-900">مقدمو الخدمة المفضلون</h3>
               <button data-nav="building" class="text-xs font-bold text-burgundy-700 hover:underline">الدليل</button>
@@ -63,7 +54,7 @@ export async function renderResidentDashboard(container, state, navigate) {
           </div>
 
           <!-- Recent Notifications -->
-          <div class="glass-card rounded-3xl p-5 space-y-3">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
             <h3 class="font-black text-sm text-burgundy-900">أحدث التنبيهات</h3>
             <div id="res-notifs" class="space-y-2 text-xs"></div>
           </div>
@@ -89,28 +80,13 @@ export async function renderResidentDashboard(container, state, navigate) {
     const ongoingCount = requests.filter((r) => ["offer_accepted", "provider_assigned", "provider_on_the_way", "in_progress", "completed_by_provider"].includes(r.status)).length;
     const completedCount = requests.filter((r) => r.status === "confirmed_by_resident").length;
 
-    container.querySelector("#res-kpis").innerHTML = `
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-stone-500">طلبات نشطة</div>
-        <div class="text-2xl font-black text-burgundy-800 mt-1">${activeCount}</div>
-        <div class="text-[11px] text-stone-500 mt-0.5">بانتظار اختيار عرض</div>
-      </div>
-      <div class="glass-card rounded-2xl p-4 border-gold-400/70 bg-gold-100/30">
-        <div class="text-xs font-bold text-gold-700">عروض أسعار بانتظارك</div>
-        <div class="text-2xl font-black text-burgundy-900 mt-1">${offersCount}</div>
-        <div class="text-[11px] text-gold-700 mt-0.5">جاهزة للمراجعة والقبول</div>
-      </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-stone-500">خدمات جارية الآن</div>
-        <div class="text-2xl font-black text-indigo-700 mt-1">${ongoingCount}</div>
-        <div class="text-[11px] text-stone-500 mt-0.5">في الطريق أو قيد التنفيذ</div>
-      </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-stone-500">خدمات مكتملة</div>
-        <div class="text-2xl font-black text-emerald-700 mt-1">${completedCount}</div>
-        <div class="text-[11px] text-stone-500 mt-0.5">تم تأكيدها بنجاح</div>
-      </div>
-    `;
+    const kpi = (label, n) => `
+      <div class="glass-card rounded-xl p-4">
+        <div class="text-xs text-stone-500">${label}</div>
+        <div class="text-2xl font-black text-burgundy-800 mt-1">${n}</div>
+      </div>`;
+    container.querySelector("#res-kpis").innerHTML =
+      kpi("نشطة", activeCount) + kpi("عروض بانتظارك", offersCount) + kpi("جارية", ongoingCount) + kpi("مكتملة", completedCount);
 
     let filter = "all";
     const renderReqList = () => {

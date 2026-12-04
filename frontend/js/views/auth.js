@@ -57,12 +57,12 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
           <div class="flex items-center justify-between mb-6">
             <button id="back-home" type="button" class="flex items-center gap-2.5 text-burgundy-800 font-extrabold text-sm hover:opacity-80">
               <img src="/assets/logo.svg" class="w-10 h-10 rounded-xl shadow-sm" alt="البيه البواب" />
-              <span>البيه البواب — العودة للرئيسية</span>
+              <span>البيه البواب</span>
             </button>
             <div class="flex bg-white border border-cream-300 rounded-xl p-1 text-xs font-bold">
               <button type="button" data-mode="login" class="px-3 py-1.5 rounded-lg ${mode === "login" ? "bg-burgundy-700 text-white" : "text-stone-600"}">تسجيل الدخول</button>
               <button type="button" data-mode="register" class="px-3 py-1.5 rounded-lg ${mode === "register" ? "bg-burgundy-700 text-white" : "text-stone-600"}">حساب جديد</button>
-              <button type="button" data-mode="reset" class="px-3 py-1.5 rounded-lg ${mode === "reset" ? "bg-burgundy-700 text-white" : "text-stone-600"}">نسيت كلمة المرور</button>
+              <button type="button" data-mode="reset" class="px-3 py-1.5 rounded-lg ${mode === "reset" ? "bg-burgundy-700 text-white" : "text-stone-600"}">نسيت كلمة السر</button>
             </div>
           </div>
 
@@ -74,10 +74,7 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
 
             <!-- Demo Quick Login Panel -->
             <div class="lg:col-span-5 burgundy-grad text-white rounded-3xl p-6 shadow-xl space-y-4">
-              <div>
-                <h3 class="text-base font-black text-gold-300">دخول سريع لحسابات التجربة</h3>
-                <p class="text-xs text-cream-200 mt-1">اختر أي حساب لاختبار تجربة الساكن، البواب، مدير العمارة، مدير المنصة، أو عزل البيانات بين عمارتين (كلمة المرور الافتراضية: <code class="bg-black/30 px-1.5 py-0.5 rounded">Pass@123</code>)</p>
-              </div>
+              <h3 class="text-base font-black text-gold-300">دخول سريع (تجربة)</h3>
               <div class="space-y-2 max-h-[420px] overflow-y-auto pl-1">
                 ${DEMO_ACCOUNTS.map(
                   (d) => `
@@ -113,19 +110,18 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
 
   function renderLoginForm() {
     return `
-      <h2 class="text-xl font-black text-burgundy-900 mb-1">مرحباً بعودتك إلى البيه البواب</h2>
-      <p class="text-xs text-stone-500 mb-5">سجل الدخول برقم الهاتف أو البريد الإلكتروني</p>
+      <h2 class="text-xl font-black text-burgundy-900 mb-5">تسجيل الدخول</h2>
       <form id="login-form" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">رقم الهاتف أو البريد الإلكتروني</label>
-          <input id="login-ident" type="text" required placeholder="01000000002 أو ahmed.zaki@bawab.eg" class="w-full rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
+          <label class="block text-xs font-bold text-stone-700 mb-1">الهاتف أو البريد</label>
+          <input id="login-ident" type="text" required placeholder="01000000002" class="w-full rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">كلمة المرور</label>
           <input id="login-pass" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
         </div>
         <button type="submit" class="w-full py-3 rounded-xl burgundy-grad text-white font-extrabold text-sm shadow-md hover:opacity-95 transition">
-          تسجيل الدخول الآن
+          دخول
         </button>
       </form>
     `;
@@ -133,15 +129,14 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
 
   function renderRegisterForm() {
     return `
-      <h2 class="text-xl font-black text-burgundy-900 mb-1">إنشاء حساب جديد</h2>
-      <p class="text-xs text-stone-500 mb-5">اختر نوع حسابك وانضم لعمارتك عبر كود الدعوة</p>
+      <h2 class="text-xl font-black text-burgundy-900 mb-5">إنشاء حساب جديد</h2>
       <form id="register-form" class="space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">نوع الحساب</label>
           <select id="reg-role" class="w-full rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm font-bold text-burgundy-900">
-            <option value="resident">ساكن (Resident)</option>
-            <option value="provider">بواب / مقدم خدمة (Bawab / Provider)</option>
-            <option value="building_admin">مدير عمارة / إنشاء عمارة جديدة</option>
+            <option value="resident">ساكن</option>
+            <option value="provider">مقدم خدمة</option>
+            <option value="building_admin">مدير عمارة</option>
           </select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -168,7 +163,7 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
         <div id="reg-join-box" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-cream-50 p-3 rounded-2xl border border-cream-300">
           <div>
             <label class="block text-xs font-bold text-burgundy-800 mb-1">كود دعوة العمارة</label>
-            <input id="reg-invite" type="text" value="NILE-15" placeholder="NILE-15 أو MAADI-20" class="w-full rounded-xl border border-cream-300 px-3 py-2 text-sm font-mono uppercase bg-white" />
+            <input id="reg-invite" type="text" value="NILE-15" placeholder="NILE-15" class="w-full rounded-xl border border-cream-300 px-3 py-2 text-sm font-mono uppercase bg-white" />
           </div>
           <div id="reg-apt-wrap">
             <label class="block text-xs font-bold text-stone-700 mb-1">رقم الشقة</label>
@@ -181,20 +176,20 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
         </div>
 
         <div id="reg-provider-box" class="hidden space-y-2 bg-gold-100/50 p-3 rounded-2xl border border-gold-300">
-          <label class="block text-xs font-bold text-burgundy-900">الخبرة والخدمات المقدمة</label>
-          <input id="reg-bio" type="text" placeholder="مثال: بواب وخدمات منزلية خبرة ١٠ سنوات" class="w-full rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white" />
+          <label class="block text-xs font-bold text-burgundy-900">الخبرة</label>
+          <input id="reg-bio" type="text" placeholder="خبرتك وخدماتك" class="w-full rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white" />
         </div>
 
         <div id="reg-new-building-box" class="hidden space-y-2 bg-burgundy-50 p-3 rounded-2xl border border-burgundy-200">
-          <div class="text-xs font-extrabold text-burgundy-900">أو تسجيل عمارة / كمبوند جديد:</div>
+          <div class="text-xs font-extrabold text-burgundy-900">عمارة جديدة:</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="reg-bname" type="text" placeholder="اسم العمارة (اختياري للانضمام بالكود)" class="rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white" />
-            <input id="reg-baddr" type="text" placeholder="العنوان التفصيلي" class="rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white" />
+            <input id="reg-bname" type="text" placeholder="اسم العمارة" class="rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white" />
+            <input id="reg-baddr" type="text" placeholder="العنوان" class="rounded-xl border border-cream-300 px-3 py-2 text-sm bg-white" />
           </div>
         </div>
 
         <button type="submit" class="w-full py-3 rounded-xl burgundy-grad text-white font-extrabold text-sm shadow-md hover:opacity-95 transition">
-          إنشاء الحساب والانضمام الآن
+          إنشاء الحساب
         </button>
       </form>
     `;
@@ -202,8 +197,7 @@ export function renderAuth(container, { initialMode = "login", onAuthenticated, 
 
   function renderResetForm() {
     return `
-      <h2 class="text-xl font-black text-burgundy-900 mb-1">إعادة تعيين كلمة المرور</h2>
-      <p class="text-xs text-stone-500 mb-5">أدخل رقم الهاتف أو البريد للحصول على رمز استعادة الحساب</p>
+      <h2 class="text-xl font-black text-burgundy-900 mb-5">إعادة تعيين كلمة المرور</h2>
       <form id="reset-req-form" class="space-y-3 mb-6">
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">رقم الهاتف أو البريد</label>

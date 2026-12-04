@@ -110,8 +110,7 @@ function getNavItems() {
   const r = state.user.role;
   const items = [{ id: "dashboard", label: "الرئيسية", icon: "home" }];
   if (r === "resident") {
-    items.push({ id: "create-request:ai", label: "المساعد الذكي", icon: "assistant" });
-    items.push({ id: "create-request:form", label: "طلب جديد", icon: "plus" });
+    items.push({ id: "create-request:ai", label: "طلب جديد", icon: "plus" });
   }
   items.push({ id: "chat", label: "المحادثات", icon: "chat" });
   items.push({ id: "wallet", label: "المحفظة", icon: "wallet" });
@@ -130,7 +129,7 @@ function renderShell(renderContentFn) {
   appRoot.innerHTML = `
     <div class="min-h-screen flex flex-col bg-cream-100 pb-16 md:pb-0">
       <!-- Top Burgundy Header -->
-      <header class="burgundy-grad text-white shadow-lg sticky top-0 z-30">
+      <header class="burgundy-grad text-white sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <button data-nav="dashboard" class="flex items-center gap-2.5 text-right">
@@ -144,7 +143,7 @@ function renderShell(renderContentFn) {
             ${
               state.buildings.length
                 ? `<select id="active-bld-select" class="hidden sm:block bg-black/25 border border-white/20 text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none">
-                    ${state.buildings.map((b) => `<option class="text-stone-900" value="${b.id}" ${b.id === state.activeBuildingId ? "selected" : ""}>${esc(b.name)} (${esc(b.invite_code)})</option>`).join("")}
+                    ${state.buildings.map((b) => `<option class="text-stone-900" value="${b.id}" ${b.id === state.activeBuildingId ? "selected" : ""}>${esc(b.name)}</option>`).join("")}
                   </select>`
                 : ""
             }

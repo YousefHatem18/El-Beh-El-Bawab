@@ -28,18 +28,18 @@ export async function renderAdminDashboard(container, state, navigate) {
 
       container.innerHTML = `
         <div class="space-y-6">
-          <div class="burgundy-grad text-white rounded-3xl p-6 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="burgundy-grad text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <div class="text-xs font-black text-gold-300">${isSuper ? "لوحة تحكم مدير المنصة (Super Admin)" : "لوحة إدارة العمارة (Building Admin)"}</div>
+              <div class="text-xs font-black text-gold-300">${isSuper ? "مدير المنصة" : "مدير العمارة"}</div>
               <h1 class="text-2xl font-black mt-1">${esc(user.full_name)}</h1>
             </div>
             <div class="flex flex-wrap gap-2 text-xs font-extrabold">
               ${isSuper ? `<button data-atab="overview" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "overview" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">المنصة</button>` : ""}
-              ${isSuper ? `<button data-atab="buildings" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "buildings" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">العمارات والاشتراكات</button>` : ""}
+              ${isSuper ? `<button data-atab="buildings" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "buildings" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">العمارات</button>` : ""}
               ${isSuper ? `<button data-atab="users" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "users" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">المستخدمون</button>` : ""}
-              ${activeBuildingId ? `<button data-atab="building_mgmt" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "building_mgmt" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">إدارة العمارة</button>` : ""}
+              ${activeBuildingId ? `<button data-atab="building_mgmt" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "building_mgmt" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">العمارة</button>` : ""}
               <button data-atab="reports" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "reports" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">البلاغات (${bReports.length})</button>
-              ${isSuper ? `<button data-atab="logs" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "logs" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">سجل التدقيق</button>` : ""}
+              ${isSuper ? `<button data-atab="logs" class="adm-tab px-3.5 py-2 rounded-xl ${activeTab === "logs" ? "gold-shimmer text-burgundy-900" : "bg-white/10 text-white"}">السجل</button>` : ""}
             </div>
           </div>
 
@@ -69,13 +69,13 @@ export async function renderAdminDashboard(container, state, navigate) {
   function renderOverview(el, { overview }) {
     el.innerHTML = `
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">إجمالي العمارات</div><div class="text-2xl font-black text-burgundy-900 mt-1">${overview.total_buildings}</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">إجمالي المستخدمين</div><div class="text-2xl font-black text-stone-900 mt-1">${overview.total_users}</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">مقدمو خدمة بانتظار التوثيق</div><div class="text-2xl font-black text-amber-700 mt-1">${overview.unverified_providers}</div></div>
-        <div class="glass-card rounded-2xl p-4 bg-gold-100/35 border-gold-400"><div class="text-xs text-gold-700 font-bold">إجمالي المدفوعات الموثقة</div><div class="text-2xl font-black text-burgundy-900 mt-1">${formatCurrency(overview.total_gmv)}</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">إجمالي الطلبات</div><div class="text-2xl font-black text-stone-900 mt-1">${overview.total_requests}</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">الطلبات المكتملة</div><div class="text-2xl font-black text-emerald-700 mt-1">${overview.completed_requests}</div></div>
-        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">بلاغات ونزاعات مفتوحة</div><div class="text-2xl font-black text-rose-700 mt-1">${overview.open_reports}</div></div>
+        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">العمارات</div><div class="text-2xl font-black text-burgundy-900 mt-1">${overview.total_buildings}</div></div>
+        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">المستخدمون</div><div class="text-2xl font-black text-stone-900 mt-1">${overview.total_users}</div></div>
+        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">بانتظار التوثيق</div><div class="text-2xl font-black text-amber-700 mt-1">${overview.unverified_providers}</div></div>
+        <div class="glass-card rounded-2xl p-4 bg-gold-100/35 border-gold-400"><div class="text-xs text-gold-700 font-bold">المدفوعات</div><div class="text-2xl font-black text-burgundy-900 mt-1">${formatCurrency(overview.total_gmv)}</div></div>
+        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">الطلبات</div><div class="text-2xl font-black text-stone-900 mt-1">${overview.total_requests}</div></div>
+        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">مكتملة</div><div class="text-2xl font-black text-emerald-700 mt-1">${overview.completed_requests}</div></div>
+        <div class="glass-card rounded-2xl p-4"><div class="text-xs text-stone-500 font-bold">بلاغات مفتوحة</div><div class="text-2xl font-black text-rose-700 mt-1">${overview.open_reports}</div></div>
       </div>
     `;
   }
@@ -83,13 +83,13 @@ export async function renderAdminDashboard(container, state, navigate) {
   function renderBuildingsTab(el, { buildings }) {
     el.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <form id="adm-new-bld" class="lg:col-span-4 glass-card rounded-3xl p-5 space-y-3 text-xs h-fit">
-          <h3 class="font-black text-sm text-burgundy-900">إضافة عمارة / كمبوند جديد</h3>
-          <input id="nb-name" type="text" required placeholder="اسم العمارة أو الكمبوند" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
+        <form id="adm-new-bld" class="lg:col-span-4 glass-card rounded-2xl p-5 space-y-3 text-xs h-fit">
+          <h3 class="font-black text-sm text-burgundy-900">عمارة جديدة</h3>
+          <input id="nb-name" type="text" required placeholder="الاسم" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
           <input id="nb-addr" type="text" required placeholder="العنوان" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
           <div class="grid grid-cols-2 gap-2">
             <input id="nb-city" type="text" value="القاهرة" placeholder="المدينة" class="rounded-xl border border-cream-300 px-3 py-2" />
-            <input id="nb-code" type="text" placeholder="كود دعوة (اختياري)" class="rounded-xl border border-cream-300 px-3 py-2 uppercase font-mono" />
+            <input id="nb-code" type="text" placeholder="كود الدعوة" class="rounded-xl border border-cream-300 px-3 py-2 uppercase font-mono" />
           </div>
           <button type="submit" class="w-full py-2.5 rounded-xl burgundy-grad text-white font-extrabold">إنشاء العمارة</button>
         </form>
@@ -158,8 +158,8 @@ export async function renderAdminDashboard(container, state, navigate) {
 
   function renderUsersTab(el, { users }) {
     el.innerHTML = `
-      <div class="glass-card rounded-3xl p-5 space-y-3">
-        <h3 class="font-black text-base text-burgundy-900">إدارة المستخدمين والتوثيق والإيقاف</h3>
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="font-black text-base text-burgundy-900">المستخدمون</h3>
         <div class="space-y-2.5">
           ${users
             .map(
@@ -218,9 +218,9 @@ export async function renderAdminDashboard(container, state, navigate) {
         }
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-5 glass-card rounded-3xl p-5 space-y-4 text-xs">
+          <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4 text-xs">
             <div class="flex items-center justify-between">
-              <h3 class="font-black text-sm text-burgundy-900">كود دعوة العمارة</h3>
+              <h3 class="font-black text-sm text-burgundy-900">كود الدعوة</h3>
               <button id="rotate-code-btn" class="px-3 py-1.5 rounded-xl bg-gold-200 text-burgundy-900 font-extrabold">توليد كود جديد</button>
             </div>
             <div class="bg-cream-50 border border-cream-300 rounded-2xl p-3 text-center font-mono text-lg font-black text-burgundy-900">${esc(bDetails.invite_code)}</div>
@@ -232,8 +232,8 @@ export async function renderAdminDashboard(container, state, navigate) {
             </form>
           </div>
 
-          <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-3 text-xs">
-            <h3 class="font-black text-sm text-burgundy-900">أعضاء العمارة وطلبات الانضمام</h3>
+          <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3 text-xs">
+            <h3 class="font-black text-sm text-burgundy-900">الأعضاء</h3>
             <div class="space-y-2 max-h-[360px] overflow-y-auto">
               ${bDirectory
                 .map(
@@ -313,7 +313,7 @@ export async function renderAdminDashboard(container, state, navigate) {
             )
             .join("")}
         </div>`
-      : emptyState("", "لا توجد بلاغات أو نزاعات مفتوحة");
+      : emptyState("", "لا توجد بلاغات");
 
     el.querySelectorAll(".rep-res").forEach((b) => {
       b.onclick = async () => {
@@ -330,8 +330,8 @@ export async function renderAdminDashboard(container, state, navigate) {
 
   function renderLogsTab(el, { logs }) {
     el.innerHTML = `
-      <div class="glass-card rounded-3xl p-5 space-y-2 text-xs">
-        <h3 class="font-black text-sm text-burgundy-900 mb-3">سجل تدقيق العمليات الحساسة</h3>
+      <div class="glass-card rounded-2xl p-5 space-y-2 text-xs">
+        <h3 class="font-black text-sm text-burgundy-900 mb-3">السجل</h3>
         ${logs
           .map(
             (l) => `

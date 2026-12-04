@@ -8,27 +8,27 @@ export function renderProfile(container, state, refreshUser) {
 
   container.innerHTML = `
     <div class="max-w-4xl mx-auto space-y-6">
-      <div class="glass-card rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-        <div class="relative w-20 h-20 rounded-3xl burgundy-grad text-gold-300 flex items-center justify-center text-3xl font-black overflow-hidden shrink-0 border-2 border-gold-400">
+      <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+        <div class="relative w-20 h-20 rounded-2xl burgundy-grad text-gold-300 flex items-center justify-center text-3xl font-black overflow-hidden shrink-0 border-2 border-gold-400">
           ${user.avatar_url ? `<img src="${esc(user.avatar_url)}" class="w-full h-full object-cover" alt="" />` : esc(user.full_name?.charAt(0) || "")}
         </div>
         <div class="flex-1 space-y-1">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-xl font-black text-burgundy-900">${esc(user.full_name)}</h1>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-burgundy-50 text-burgundy-800 border border-burgundy-200">${esc(ROLE_LABELS[user.role] || user.role)}</span>
-            ${user.is_verified ? `<span class="text-xs font-bold text-emerald-700">✓ حساب موثق</span>` : ""}
+            ${user.is_verified ? `<span class="text-xs font-bold text-emerald-700">✓ موثق</span>` : ""}
           </div>
-          <div class="text-xs text-stone-500">${esc(user.phone)} • ${esc(user.email || "لا يوجد بريد إلكتروني")}</div>
+          <div class="text-xs text-stone-500">${esc(user.phone)} • ${esc(user.email || "لا يوجد بريد")}</div>
           <label class="inline-block mt-2 cursor-pointer text-xs font-extrabold text-burgundy-700 hover:underline">
-            تغيير الصورة الشخصية
+            تغيير الصورة
             <input id="avatar-upload-inp" type="file" accept="image/*" class="hidden" />
           </label>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <form id="profile-edit-form" class="lg:col-span-7 glass-card rounded-3xl p-6 space-y-4 text-xs sm:text-sm">
-          <h2 class="font-black text-base text-burgundy-900">تعديل البيانات الشخصية</h2>
+        <form id="profile-edit-form" class="lg:col-span-7 glass-card rounded-2xl p-6 space-y-4 text-xs sm:text-sm">
+          <h2 class="font-black text-base text-burgundy-900">بياناتي</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1">الاسم بالكامل</label>
@@ -54,11 +54,11 @@ export function renderProfile(container, state, refreshUser) {
                 </div>`
               : `<div class="space-y-3">
                   <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">النبذة والخبرة</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">الخبرة</label>
                     <textarea id="pr-bio" rows="2" class="w-full rounded-xl border border-cream-300 px-3 py-2">${esc(prof.bio_experience || "")}</textarea>
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">الخدمات التي تقدمها</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">الخدمات</label>
                     <div class="grid grid-cols-2 gap-1.5 bg-cream-50 p-3 rounded-2xl border border-cream-200 max-h-40 overflow-y-auto text-xs">
                       ${categories
                         .map(
@@ -79,8 +79,8 @@ export function renderProfile(container, state, refreshUser) {
 
         <!-- Join Additional Building -->
         <div class="lg:col-span-5 space-y-5">
-          <div class="glass-card rounded-3xl p-6 space-y-3 text-xs">
-            <h2 class="font-black text-base text-burgundy-900">عماراتك المنضم إليها</h2>
+          <div class="glass-card rounded-2xl p-6 space-y-3 text-xs">
+            <h2 class="font-black text-base text-burgundy-900">عماراتي</h2>
             <div class="space-y-2">
               ${(user.memberships || [])
                 .map(
@@ -96,9 +96,9 @@ export function renderProfile(container, state, refreshUser) {
                 .join("")}
             </div>
             <form id="join-bld-form" class="pt-3 border-t border-cream-200 space-y-2">
-              <div class="font-bold text-burgundy-900">انضم لعمارة أخرى بكود الدعوة:</div>
-              <input id="jb-code" type="text" required placeholder="مثال: MAADI-20" class="w-full rounded-xl border border-cream-300 px-3 py-2 font-mono uppercase" />
-              <button type="submit" class="w-full py-2 rounded-xl gold-shimmer text-burgundy-900 font-black">انضمام للعمارة</button>
+              <div class="font-bold text-burgundy-900">انضم بكود دعوة:</div>
+              <input id="jb-code" type="text" required placeholder="MAADI-20" class="w-full rounded-xl border border-cream-300 px-3 py-2 font-mono uppercase" />
+              <button type="submit" class="w-full py-2 rounded-xl gold-shimmer text-burgundy-900 font-black">انضمام</button>
             </form>
           </div>
         </div>

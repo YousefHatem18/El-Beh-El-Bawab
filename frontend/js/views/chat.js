@@ -10,15 +10,14 @@ export async function renderChat(container, state) {
   container.innerHTML = `
     <div class="space-y-4">
       <div>
-        <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">المحادثات والتفاوض المباشر</h1>
-        <p class="text-xs text-stone-500">تواصل مع الساكن أو مقدم الخدمة بخصوص الطلبات والعروض دون كشف رقم الهاتف</p>
+        <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">المحادثات</h1>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[540px]">
-        <div id="conv-list" class="lg:col-span-4 glass-card rounded-3xl p-4 space-y-2 overflow-y-auto max-h-[560px]">
+        <div id="conv-list" class="lg:col-span-4 glass-card rounded-2xl p-4 space-y-2 overflow-y-auto max-h-[560px]">
           ${skeletonCards(3)}
         </div>
-        <div id="conv-thread" class="lg:col-span-8 glass-card rounded-3xl overflow-hidden flex flex-col min-h-[540px]">
-          ${emptyState("", "اختر محادثة لعرض الرسائل", "تُفتح المحادثات تلقائياً عند تقديم عرض سعر على أحد الطلبات.")}
+        <div id="conv-thread" class="lg:col-span-8 glass-card rounded-2xl overflow-hidden flex flex-col min-h-[540px]">
+          ${emptyState("", "اختر محادثة", "")}
         </div>
       </div>
     </div>
@@ -29,7 +28,7 @@ export async function renderChat(container, state) {
       conversations = await apiFetch("/chat/conversations");
       const listEl = container.querySelector("#conv-list");
       if (!conversations.length) {
-        listEl.innerHTML = emptyState("", "لا توجد محادثات بعد", "تظهر المحادثات عند تقديم عروض الأسعار.");
+        listEl.innerHTML = emptyState("", "لا توجد محادثات بعد", "");
         return;
       }
       if (!activeConvId) activeConvId = conversations[0].id;
@@ -111,7 +110,7 @@ export async function renderChat(container, state) {
           <span class="text-xs font-bold">إرفاق</span>
           <input id="chat-file-inp" type="file" accept="image/*" class="hidden" />
         </label>
-        <input id="chat-msg-inp" type="text" required placeholder="اكتب رسالتك أو عرض التفاوض هنا..." class="flex-1 rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
+        <input id="chat-msg-inp" type="text" required placeholder="اكتب رسالتك..." class="flex-1 rounded-xl border border-cream-300 px-3.5 py-2.5 text-sm focus:border-burgundy-700 focus:outline-none" />
         <button type="submit" class="px-5 py-2.5 rounded-xl burgundy-grad text-white font-extrabold text-sm">إرسال</button>
       </form>
     `;
