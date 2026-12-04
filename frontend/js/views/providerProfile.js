@@ -8,9 +8,9 @@ export async function renderProviderProfile(container, state, providerId, naviga
     const prov = await apiFetch(`/reviews/provider/${providerId}`);
     container.innerHTML = `
       <div class="space-y-6">
-        <button id="back-bld-btn" class="text-xs sm:text-sm font-extrabold text-burgundy-800 hover:underline">← العودة لدليل العمارة</button>
+        <button id="back-bld-btn" class="text-xs sm:text-sm font-extrabold text-burgundy-800 hover:underline">← رجوع</button>
 
-        <div class="burgundy-grad text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+        <div class="burgundy-grad text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
           <div class="flex items-center gap-4">
             <div class="w-16 h-16 rounded-2xl bg-gold-500 text-burgundy-900 flex items-center justify-center text-3xl font-black overflow-hidden">
               ${prov.avatar_url ? `<img src="${esc(prov.avatar_url)}" class="w-full h-full object-cover" alt="" />` : esc(prov.full_name?.charAt(0) || "")}
@@ -18,9 +18,9 @@ export async function renderProviderProfile(container, state, providerId, naviga
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h1 class="text-xl sm:text-2xl font-black">${esc(prov.full_name)}</h1>
-                ${prov.is_verified ? `<span class="bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full font-bold">✓ مقدم خدمة موثق</span>` : ""}
+                ${prov.is_verified ? `<span class="bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full font-bold">✓ موثق</span>` : ""}
               </div>
-              <p class="text-xs sm:text-sm text-cream-200 mt-1">${esc(prov.bio_experience || "مقدم خدمات منزلية بالعمارة")}</p>
+              <p class="text-xs sm:text-sm text-cream-200 mt-1">${esc(prov.bio_experience || "")}</p>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-3 text-center bg-black/20 p-3 rounded-2xl border border-white/10 text-xs">
@@ -31,8 +31,8 @@ export async function renderProviderProfile(container, state, providerId, naviga
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-8 glass-card rounded-3xl p-5 space-y-4">
-            <h2 class="font-black text-base text-burgundy-900">آراء وتقييمات السكان الموثقة</h2>
+          <div class="lg:col-span-8 glass-card rounded-2xl p-5 space-y-4">
+            <h2 class="font-black text-base text-burgundy-900">التقييمات</h2>
             <div class="space-y-3">
               ${
                 prov.reviews?.length
@@ -44,35 +44,34 @@ export async function renderProviderProfile(container, state, providerId, naviga
                           <strong class="text-sm text-stone-900">${esc(r.resident_name)}</strong>
                           <span class="text-gold-600 font-bold">${"★".repeat(r.rating)} (${r.rating}/5)</span>
                         </div>
-                        <div class="text-burgundy-700 font-bold">الخدمة: ${esc(r.request_title)}</div>
                         <p class="text-stone-700">${esc(r.comment || "")}</p>
                         <div class="text-[10px] text-stone-400">${formatDateTime(r.created_at)}</div>
                       </div>`
                       )
                       .join("")
-                  : emptyState("", "لا توجد تقييمات بعد", "تُضاف التقييمات فقط من السكان بعد إتمام الخدمة وتأكيدها.")
+                  : emptyState("", "لا توجد تقييمات بعد", "")
               }
             </div>
           </div>
 
           <div class="lg:col-span-4 space-y-4">
-            <div class="glass-card rounded-3xl p-5 space-y-3 text-xs">
+            <div class="glass-card rounded-2xl p-5 space-y-3 text-xs">
               <h3 class="font-black text-sm text-burgundy-900">الخدمات المقدمة</h3>
               <div class="flex flex-wrap gap-1.5">
                 ${
                   prov.services_offered?.length
                     ? prov.services_offered.map((s) => `<span class="px-2.5 py-1 rounded-xl bg-burgundy-50 text-burgundy-800 font-bold border border-burgundy-200">${esc(s)}</span>`).join("")
-                    : `<span class="text-stone-400">جميع خدمات العمارة الأساسية</span>`
+                    : `<span class="text-stone-400">كل الخدمات</span>`
                 }
               </div>
             </div>
 
-            <div class="glass-card rounded-3xl p-5 space-y-3 text-xs">
-              <h3 class="font-black text-sm text-burgundy-900">الإبلاغ عن مشكلة</h3>
+            <div class="glass-card rounded-2xl p-5 space-y-3 text-xs">
+              <h3 class="font-black text-sm text-burgundy-900">إبلاغ</h3>
               <form id="prov-report-form" class="space-y-2.5">
                 <input id="rep-subj" type="text" required placeholder="موضوع البلاغ" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
-                <textarea id="rep-det" rows="2" required placeholder="اشرح المشكلة للإدارة..." class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
-                <button type="submit" class="w-full py-2 rounded-xl bg-rose-600 text-white font-bold">إرسال بلاغ للإدارة</button>
+                <textarea id="rep-det" rows="2" required placeholder="التفاصيل" class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
+                <button type="submit" class="w-full py-2 rounded-xl bg-rose-600 text-white font-bold">إرسال</button>
               </form>
             </div>
           </div>

@@ -25,38 +25,25 @@ export async function renderBuildingHub(container, state, navigate) {
 
       container.innerHTML = `
         <div class="space-y-6">
-          <!-- Building Info Header -->
-          <div class="burgundy-grad text-white rounded-3xl p-6 shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div class="space-y-1.5">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h1 class="text-xl sm:text-2xl font-black">${esc(building.name)}</h1>
-                <span class="bg-gold-500 text-burgundy-900 text-xs font-black px-3 py-0.5 rounded-full font-mono">${esc(building.invite_code)}</span>
-              </div>
-              <p class="text-xs sm:text-sm text-cream-200">${esc(building.address)} • ${esc(building.city)} (${building.floors_count} طابق • ${building.units_count} وحدة)</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">${esc(building.name)}</h1>
+              <div class="text-xs text-stone-500 mt-0.5">${esc(building.address)} • الأسانسير: ${esc(building.elevator_status)} • المياه: ${esc(building.water_pump_status)}</div>
             </div>
-            <div class="grid grid-cols-2 gap-3 text-xs">
-              <div class="bg-white/10 rounded-2xl px-4 py-2.5">
-                <div class="text-gold-200 font-bold">الأسانسير</div>
-                <div class="font-extrabold mt-0.5">${esc(building.elevator_status)}</div>
-              </div>
-              <div class="bg-white/10 rounded-2xl px-4 py-2.5">
-                <div class="text-gold-200 font-bold">موتور المياه</div>
-                <div class="font-extrabold mt-0.5">${esc(building.water_pump_status)}</div>
-              </div>
-            </div>
+            <span class="bg-gold-500 text-burgundy-900 text-xs font-black px-3 py-1 rounded-full font-mono">${esc(building.invite_code)}</span>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Announcements -->
             <div class="lg:col-span-6 space-y-4">
-              <h2 class="text-lg font-black text-burgundy-900">لوحة إعلانات العمارة</h2>
+              <h2 class="text-lg font-black text-burgundy-900">الإعلانات</h2>
 
               ${
                 canManageAnn
-                  ? `<form id="new-ann-form" class="glass-card rounded-3xl p-5 space-y-3 text-xs">
-                      <div class="font-extrabold text-burgundy-900">نشر إعلان جديد لسكان العمارة</div>
+                  ? `<form id="new-ann-form" class="glass-card rounded-2xl p-5 space-y-3 text-xs">
+                      <div class="font-extrabold text-burgundy-900">إعلان جديد</div>
                       <input id="ann-title" type="text" required placeholder="عنوان الإعلان" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
-                      <textarea id="ann-content" rows="2" required placeholder="تفاصيل التنبيه..." class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
+                      <textarea id="ann-content" rows="2" required placeholder="التفاصيل" class="w-full rounded-xl border border-cream-300 px-3 py-2"></textarea>
                       <div class="flex items-center justify-between gap-2">
                         <select id="ann-prio" class="rounded-xl border border-cream-300 px-3 py-2 bg-white">
                           <option value="normal">عادي</option>
@@ -65,9 +52,9 @@ export async function renderBuildingHub(container, state, navigate) {
                         </select>
                         <label class="flex items-center gap-1.5 font-bold cursor-pointer">
                           <input id="ann-pin" type="checkbox" />
-                          <span>تثبيت في الأعلى</span>
+                          <span>تثبيت</span>
                         </label>
-                        <button type="submit" class="px-4 py-2 rounded-xl burgundy-grad text-white font-extrabold">نشر الإعلان</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl burgundy-grad text-white font-extrabold">نشر</button>
                       </div>
                     </form>`
                   : ""
@@ -86,7 +73,7 @@ export async function renderBuildingHub(container, state, navigate) {
                           </div>
                           <p class="text-stone-700 leading-relaxed">${esc(a.content)}</p>
                           <div class="flex items-center justify-between pt-2 border-t border-cream-200 text-[11px] text-stone-500">
-                            <span>بواسطة: ${esc(a.author_name)} • ${formatDateTime(a.created_at)}</span>
+                            <span>${esc(a.author_name)} • ${formatDateTime(a.created_at)}</span>
                             ${
                               canManageAnn && (a.author_id === user.id || user.role !== "provider")
                                 ? `<div class="flex gap-2">
@@ -106,8 +93,8 @@ export async function renderBuildingHub(container, state, navigate) {
 
             <!-- Directory -->
             <div class="lg:col-span-6 space-y-5">
-              <div class="glass-card rounded-3xl p-5 space-y-3">
-                <h2 class="text-base font-black text-burgundy-900">البوابون ومقدمو الخدمات بالعمارة (${providers.length})</h2>
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <h2 class="text-base font-black text-burgundy-900">مقدمو الخدمة</h2>
                 <div class="space-y-2.5">
                   ${
                     providers.length
@@ -134,13 +121,13 @@ export async function renderBuildingHub(container, state, navigate) {
                           </div>`
                           )
                           .join("")
-                      : `<div class="text-xs text-stone-400">لا يوجد مقدمو خدمات معتمدون بعد</div>`
+                      : `<div class="text-xs text-stone-400">لا يوجد مقدمو خدمة</div>`
                   }
                 </div>
               </div>
 
-              <div class="glass-card rounded-3xl p-5 space-y-3">
-                <h2 class="text-base font-black text-burgundy-900">دليل السكان المصرح به (${residents.length})</h2>
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <h2 class="text-base font-black text-burgundy-900">السكان</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   ${residents
                     .map(
@@ -148,7 +135,6 @@ export async function renderBuildingHub(container, state, navigate) {
                     <div class="p-3 rounded-2xl bg-cream-50 border border-cream-200 text-xs">
                       <div class="font-extrabold text-stone-900">${esc(r.full_name)}</div>
                       <div class="text-stone-500 mt-0.5">${esc(r.apartment_number || "-")} • الدور ${esc(r.floor_number ?? "-")}</div>
-                      <div class="text-burgundy-700 font-mono mt-1" dir="ltr">${esc(r.phone)}</div>
                     </div>`
                     )
                     .join("")}

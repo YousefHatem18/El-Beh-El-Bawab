@@ -28,54 +28,30 @@ export async function renderWallet(container, state, navigate) {
       container.innerHTML = `
         <div class="space-y-6">
           <div>
-            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">المحفظة والإدارة المالية</h1>
-            <p class="text-xs text-stone-500">فصل واضح بين تكلفة المشتريات الفعلية وأجرة الخدمة والإكراميات مع التحقق قبل الاعتماد</p>
+            <h1 class="text-xl sm:text-2xl font-black text-burgundy-900">المحفظة</h1>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            ${
-              isProv
-                ? `
-                <div class="glass-card rounded-2xl p-4 bg-gold-100/35 border-gold-400">
-                  <div class="text-xs font-bold text-gold-700">إجمالي الأرباح المعتمدة</div>
-                  <div class="text-2xl font-black text-burgundy-900 mt-1">${formatCurrency(summary.total_verified_earnings)}</div>
-                </div>
-                <div class="glass-card rounded-2xl p-4">
-                  <div class="text-xs font-bold text-stone-500">أجور الخدمات</div>
-                  <div class="text-2xl font-black text-stone-900 mt-1">${formatCurrency(summary.total_service_fees)}</div>
-                </div>
-                <div class="glass-card rounded-2xl p-4">
-                  <div class="text-xs font-bold text-stone-500">الإكراميات</div>
-                  <div class="text-2xl font-black text-emerald-700 mt-1">${formatCurrency(summary.total_tips)}</div>
-                </div>
-                <div class="glass-card rounded-2xl p-4">
-                  <div class="text-xs font-bold text-stone-500">مستحقات بانتظار التحقق</div>
-                  <div class="text-2xl font-black text-amber-700 mt-1">${formatCurrency(summary.outstanding_receivables)}</div>
-                </div>`
-                : `
-                <div class="glass-card rounded-2xl p-4 bg-gold-100/35 border-gold-400">
-                  <div class="text-xs font-bold text-gold-700">رصيد المحفظة الرقمية</div>
-                  <div class="text-2xl font-black text-burgundy-900 mt-1">${formatCurrency(summary.wallet_balance)}</div>
-                </div>
-                <div class="glass-card rounded-2xl p-4">
-                  <div class="text-xs font-bold text-stone-500">مصاريف المشتريات</div>
-                  <div class="text-2xl font-black text-stone-900 mt-1">${formatCurrency(summary.total_shopping_expenses)}</div>
-                </div>
-                <div class="glass-card rounded-2xl p-4">
-                  <div class="text-xs font-bold text-stone-500">أجور الخدمات والإكراميات</div>
-                  <div class="text-2xl font-black text-burgundy-800 mt-1">${formatCurrency((summary.total_service_fees || 0) + (summary.total_tips || 0))}</div>
-                </div>
-                <div class="glass-card rounded-2xl p-4">
-                  <div class="text-xs font-bold text-stone-500">فواتير قيد المراجعة</div>
-                  <div class="text-2xl font-black text-amber-700 mt-1">${formatCurrency(summary.outstanding_due)}</div>
-                </div>`
-            }
+          <div class="grid grid-cols-3 gap-3">
+            ${(isProv
+              ? [
+                  ["الأرباح المعتمدة", summary.total_verified_earnings],
+                  ["الإكراميات", summary.total_tips],
+                  ["بانتظار التحقق", summary.outstanding_receivables],
+                ]
+              : [
+                  ["رصيد المحفظة", summary.wallet_balance],
+                  ["المشتريات", summary.total_shopping_expenses],
+                  ["قيد المراجعة", summary.outstanding_due],
+                ]
+            )
+              .map(([label, v]) => `<div class="glass-card rounded-xl p-4"><div class="text-xs text-stone-500">${label}</div><div class="text-xl sm:text-2xl font-black text-burgundy-800 mt-1">${formatCurrency(v)}</div></div>`)
+              .join("")}
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <!-- Payments & Bills -->
-            <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-4">
-              <h3 class="font-black text-base text-burgundy-900">فواتير الطلبات والتحقق من الدفع</h3>
+            <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+              <h3 class="font-black text-base text-burgundy-900">الفواتير</h3>
               <div class="space-y-3">
                 ${
                   payments.length
@@ -97,7 +73,7 @@ export async function renderWallet(container, state, navigate) {
                         </div>`
                         )
                         .join("")
-                    : emptyState("", "لا توجد فواتير بعد", "عند قبول عرض وتسجيل الفاتورة ستظهر هنا.")
+                    : emptyState("", "لا توجد فواتير بعد", "")
                 }
               </div>
             </div>
@@ -106,12 +82,12 @@ export async function renderWallet(container, state, navigate) {
             <div class="lg:col-span-5 space-y-5">
               ${
                 !isProv
-                  ? `<div class="glass-card rounded-3xl p-5 space-y-3">
-                      <h3 class="font-black text-sm text-burgundy-900">تسجيل شحن محفظة / صيانة عمارة</h3>
+                  ? `<div class="glass-card rounded-2xl p-5 space-y-3">
+                      <h3 class="font-black text-sm text-burgundy-900">شحن المحفظة</h3>
                       <form id="manual-tx-form" class="space-y-3 text-xs">
                         <select id="mtx-type" class="w-full rounded-xl border border-cream-300 px-3 py-2 bg-white font-bold">
-                          <option value="wallet_topup">شحن رصيد المحفظة</option>
-                          <option value="maintenance_fee">سداد صيانة العمارة الشهرية</option>
+                          <option value="wallet_topup">شحن رصيد</option>
+                          <option value="maintenance_fee">صيانة العمارة</option>
                         </select>
                         <div class="grid grid-cols-2 gap-2">
                           <input id="mtx-amount" type="number" min="10" value="300" required class="rounded-xl border border-cream-300 px-3 py-2" placeholder="المبلغ" />
@@ -120,14 +96,14 @@ export async function renderWallet(container, state, navigate) {
                             <option value="cash">كاش</option>
                           </select>
                         </div>
-                        <input id="mtx-desc" type="text" required placeholder="البيان (مثال: تحويل إنستا باي لشحن المحفظة)" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
-                        <button type="submit" class="w-full py-2.5 rounded-xl burgundy-grad text-white font-extrabold">تسجيل المعاملة</button>
+                        <input id="mtx-desc" type="text" required placeholder="البيان" class="w-full rounded-xl border border-cream-300 px-3 py-2" />
+                        <button type="submit" class="w-full py-2.5 rounded-xl burgundy-grad text-white font-extrabold">تسجيل</button>
                       </form>
                     </div>`
                   : ""
               }
 
-              <div class="glass-card rounded-3xl p-5 space-y-3">
+              <div class="glass-card rounded-2xl p-5 space-y-3">
                 <h3 class="font-black text-sm text-burgundy-900">سجل الحركات المالية</h3>
                 <div class="space-y-2 max-h-[360px] overflow-y-auto">
                   ${
@@ -174,7 +150,7 @@ export async function renderWallet(container, state, navigate) {
                 description: mtxForm.querySelector("#mtx-desc").value,
               }),
             });
-            showToast("تم تسجيل المعاملة المالية", "", "success");
+            showToast("تم تسجيل المالية", "", "success");
             load();
           } catch (err) {
             showToast("خطأ", err.message, "error");
