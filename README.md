@@ -226,3 +226,11 @@ python -m pytest backend/tests/test_end_to_end.py backend/tests/test_ai_assistan
 - SQLite مناسب للتطوير والاختبارات والنشر الفردي؛ لا ينصح به كقاعدة بيانات مشتركة لمستويات التوازي والإنتاج العالي دون دراسة ترحيل معماري.
 - تبقى المهاجرات محددة في `backend/migrations` وتنفذ عند بدء التشغيل بحسب سجل `schema_migrations`.
 - يفضل عدم إضافة أسرار مزودي الذكاء الاصطناعي أو مفاتيح البوابات إلى Frontend أو المستودع.
+
+---
+
+## Voice input & confirm-by-saying (Dec 2026)
+
+- **Confirm by chat/voice:** once the assistant says the request is ready, sending a short message with a confirm word (`أكد`, `اكد`, `تأكيد`, `انشر`, `confirm`, `publish`) publishes it directly, no button needed. Handled in `backend/app/routers/ai_assistant.py` (`is_confirm_message`), so it works regardless of the n8n workflow. It only fires when the draft is ready and not already published.
+- **Speech-to-text:** the mic button records audio in the browser and posts it to `POST /api/ai/assistant/transcribe`, which calls Whisper on Groq. Set `GROQ_API_KEY` in `.env` (see `.env.example`). The transcript is sent to the assistant automatically.
+- Tests: `python -m pytest backend/tests/test_confirm_and_stt.py`
